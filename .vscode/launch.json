@@ -10,10 +10,10 @@
             "type": "dart"
         },
         {
-            "name": "musivest (profile mode)",
+            "name": "musivest (dev)",
             "request": "launch",
             "type": "dart",
-            "flutterMode": "profile"
+            "args": ["--dart-define=ENV=.env.dev"]
         },
         {
             "name": "musivest (release mode)",
