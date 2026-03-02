@@ -1,11 +1,10 @@
 #!/bin/sh
 
-# Change working directory to the root of the project
+# .env is written in ci_post_clone (before Flutter build) so it is bundled.
+# This script runs after the app is built; no need to write .env here.
+# Kept for any future pre-xcodebuild steps.
+
 cd $CI_PRIMARY_REPOSITORY_PATH
-
-printf "SUPABASE_URL=%s\n" "$SUPABASE_URL" >> .env
-printf "SUPABASE_ANON_KEY=%s\n" "$SUPABASE_ANON_KEY" >> .env
-
-echo "Wrote .env file."
+echo "ci_pre_xcodebuild done."
 
 exit 0

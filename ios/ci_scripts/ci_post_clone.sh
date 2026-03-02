@@ -15,9 +15,19 @@ export PATH="$PATH:$HOME/flutter/bin"
 
 # Install Flutter dependencies.
 flutter pub get
-flutter build ios --config-only --release
 
-touch .env
+# Write .env BEFORE Flutter build so it gets bundled into the app.
+# Xcode Cloud env vars (SUPABASE_URL, SUPABASE_ANON_KEY) must be set in the workflow.
+if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+  printf "SUPABASE_URL=%s\n" "$SUPABASE_URL" > .env
+  printf "SUPABASE_ANON_KEY=%s\n" "$SUPABASE_ANON_KEY" >> .env
+  echo "Wrote .env with Supabase credentials."
+else
+  echo "Warning: SUPABASE_URL or SUPABASE_ANON_KEY not set. App may show blank screen on launch."
+  touch .env
+fi
+
+flutter build ios --config-only --release
 
 # Install CocoaPods using Homebrew.
 HOMEBREW_NO_AUTO_UPDATE=1 # disable homebrew's automatic updates.
