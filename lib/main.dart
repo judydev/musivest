@@ -77,8 +77,12 @@ class _MainScreenState extends State<MainScreen> {
       case 0:
         return const Center(child: Text('Home'));
       case 1:
-        return const Center(child: Text('Search'));
+        return const Center(child: Text('Investment'));
       case 2:
+        return const Center(child: Text('Leaderboard'));
+      case 3:
+        return const Center(child: Text('Studio'));
+      case 4:
         return _isLoggedIn
             ? AccountDetailsPage(
                 user: _currentUser!,
@@ -100,13 +104,22 @@ class _MainScreenState extends State<MainScreen> {
         onTap: (int index) => setState(() => _selectedIndex = index),
         showSelectedLabels: false,
         showUnselectedLabels: false,
+        type: BottomNavigationBarType.fixed,
         items: const <BottomNavigationBarItem>[
           BottomNavigationBarItem(
             icon: Icon(Icons.home),
             label: '',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.search),
+            icon: Icon(Icons.trending_up),
+            label: '',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.leaderboard),
+            label: '',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.tune),
             label: '',
           ),
           BottomNavigationBarItem(
