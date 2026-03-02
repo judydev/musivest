@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:musivest/features/investment/presentation/investment_view.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'core/config/supabase_config.dart';
 import 'features/auth/data/datasources/supabase_auth_provider.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
@@ -13,8 +13,8 @@ import 'features/auth/presentation/viewmodel/auth_view_model.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final env = String.fromEnvironment('ENV', defaultValue: 'dev');
-  await dotenv.load(fileName: '.env.$env');
+  final env = String.fromEnvironment('ENV', defaultValue: '');
+  await dotenv.load(fileName: '.env${env.isNotEmpty ? '.$env' : ''}');
   loadSupabaseConfig();
 
   await Supabase.initialize(
@@ -77,7 +77,7 @@ class _MainScreenState extends State<MainScreen> {
       case 0:
         return const Center(child: Text('Home'));
       case 1:
-        return const Center(child: Text('Investment'));
+        return const InvestmentView();
       case 2:
         return const Center(child: Text('Leaderboard'));
       case 3:
