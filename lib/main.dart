@@ -17,10 +17,6 @@ void main() async {
   await dotenv.load(fileName: '.env${env.isNotEmpty ? '.$env' : ''}');
   loadSupabaseConfig();
 
-  await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseAnonKey,
-  );
   runApp(const MainApp());
 }
 
