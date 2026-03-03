@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'core/config/supabase_config.dart';
 import 'features/auth/data/datasources/supabase_auth_provider.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
@@ -13,21 +11,11 @@ import 'features/auth/presentation/viewmodel/auth_view_model.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final env = String.fromEnvironment('ENV', defaultValue: 'dev');
-  await dotenv.load(fileName: '.env.$env');
+  final env = String.fromEnvironment('ENV', defaultValue: '');
+  await dotenv.load(fileName: '.env${env.isNotEmpty ? '.$env' : ''}');
   loadSupabaseConfig();
 
-  await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseAnonKey,
-  );
-  runApp(
-    const MaterialApp(
-      home: Scaffold(
-        body: Center(child: Text('MusiVest')),
-      ),
-    ),
-  );
+  runApp(const MainApp());
 }
 
 class MainApp extends StatelessWidget {
