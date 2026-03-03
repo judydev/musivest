@@ -21,7 +21,13 @@ void main() async {
     url: supabaseUrl,
     anonKey: supabaseAnonKey,
   );
-  runApp(const MainApp());
+  runApp(
+    const MaterialApp(
+      home: Scaffold(
+        body: Center(child: Text('MusiVest')),
+      ),
+    ),
+  );
 }
 
 class MainApp extends StatelessWidget {
