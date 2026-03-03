@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:musivest/features/investment/presentation/investment_view.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/supabase_config.dart';
 import 'features/auth/data/datasources/supabase_auth_provider.dart';
 import 'features/auth/data/repositories/auth_repository.dart';

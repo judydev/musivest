@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../account/presentation/profile_picture.dart';
-import 'investment_score.dart';
+import '../../account/presentation/profile_avatar.dart';
+import 'score_badge.dart';
 
-/// Profile picture with investment score badge overlaid at top-right.
 class ProfileScore extends StatelessWidget {
-  const ProfileScore({super.key, this.score = '100'});
+  const ProfileScore({super.key, required this.score});
 
   final String score;
 
@@ -16,11 +15,11 @@ class ProfileScore extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          const ProfilePicture(),
+          const ProfileAvatar(size: AvatarSize.large),
           Positioned(
             top: -4,
             right: -4,
-            child: InvestmentScore(score: score),
+            child: ScoreBadge(score: score),
           ),
         ],
       ),
