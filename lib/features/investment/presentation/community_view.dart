@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/dropdown.dart';
+import 'package:musivest/features/account/presentation/user_profile_view.dart';
+import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 
@@ -141,7 +143,7 @@ class _TrackListTile extends StatelessWidget {
           width: 48,
           height: 48,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(
+          errorBuilder: (_, _, _) => Container(
             width: 48,
             height: 48,
             color: theme.colorScheme.surfaceContainerHighest,
@@ -180,16 +182,18 @@ class _ArtistListTile extends StatelessWidget {
     required this.rank,
     required this.artistName,
     required this.percentChange,
+    this.onTap,
   });
 
   final int rank;
   final String artistName;
   final String percentChange;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return _CommunityListTile(
+    final tile = _CommunityListTile(
       rank: rank,
       leading: CircleAvatar(
         radius: 24,
@@ -207,6 +211,15 @@ class _ArtistListTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       percentChange: percentChange,
+    );
+    if (onTap == null) return tile;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: tile,
+      ),
     );
   }
 }
@@ -307,12 +320,32 @@ class _ArtistsTab extends StatelessWidget {
               separatorBuilder: (context, i) => const Divider(height: 16),
               itemBuilder: (context, index) {
                 final artist = fakeArtists[index];
+                final artistName = artist['artistName']!;
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: _ArtistListTile(
                     rank: index + 1,
-                    artistName: artist['artistName']!,
+                    artistName: artistName,
                     percentChange: artist['percentChange']!,
+                    onTap: () {
+                      showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        useSafeArea: true,
+                        builder: (context) => DraggableScrollableSheet(
+                          initialChildSize: 0.9,
+                          minChildSize: 0.5,
+                          maxChildSize: 1,
+                          expand: false,
+                          builder: (context, scrollController) => UserProfileView(
+                            user: AppUser(
+                              id: 'artist-$index',
+                              name: artistName,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 );
               },

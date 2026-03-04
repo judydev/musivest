@@ -142,8 +142,9 @@ class AccountDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayLabel = user.email.isEmpty ? 'Anonymous user' : user.email;
-    final isAnonymous = user.email.isEmpty;
+    final email = user.email ?? '';
+    final displayLabel = email.isEmpty ? 'Anonymous user' : email;
+    final isAnonymous = email.isEmpty;
 
     return SafeArea(
       child: Padding(

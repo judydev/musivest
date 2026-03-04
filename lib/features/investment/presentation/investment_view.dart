@@ -279,7 +279,7 @@ class _ArtworkImage extends StatelessWidget {
         width: width,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _placeholderBox(context, width, height),
+        errorBuilder: (_, _, _) => _placeholderBox(context, width, height),
       );
     }
     return _placeholderBox(context, width, height);
@@ -421,7 +421,7 @@ class _TrackArtwork extends StatelessWidget {
         width: w,
         height: h,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _placeholder(context, w, h),
+        errorBuilder: (_, _, _) => _placeholder(context, w, h),
       );
     }
     return _placeholder(context, w, h);

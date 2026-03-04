@@ -108,7 +108,7 @@ class _ArtworkImage extends StatelessWidget {
         width: width,
         height: height,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _placeholderBox(context, width, height),
+        errorBuilder: (_, _, _) => _placeholderBox(context, width, height),
       );
     }
     return _placeholderBox(context, width, height);
