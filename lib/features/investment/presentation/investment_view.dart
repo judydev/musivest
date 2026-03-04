@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/dropdown.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/wallet_badge.dart';
-import 'package:musivest/features/community/presentation/rank_badge.dart';
+// import 'package:musivest/features/community/presentation/rank_badge.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/investment_summary.dart';
@@ -80,15 +80,15 @@ class _InvestmentViewState extends State<InvestmentView> with SingleTickerProvid
                   // Three badges distributed evenly (by center)
                   const scoreBadgeSize = 72.0;
                   const walletBadgeWidth = 100.0; // approximate pill width
-                  const rankBadgeSize = 96.0; // diameter
+                  // const rankBadgeSize = 96.0; // diameter
 
                   final segmentWidth = badgeZoneWidth / 3;
                   final scoreLeft =
                       badgeZoneStart - scoreBadgeSize;
                   final walletLeft =
                       badgeZoneStart + segmentWidth * 1.5 - walletBadgeWidth;
-                  final rankLeft =
-                      badgeZoneStart + segmentWidth * 2.5 - rankBadgeSize / 2;
+                  // final rankLeft =
+                  //     badgeZoneStart + segmentWidth * 2.5 - rankBadgeSize / 2;
 
                   // Vertical: avatar centered; badges in top / middle / lower third
                   final avatarTop =
@@ -116,11 +116,11 @@ class _InvestmentViewState extends State<InvestmentView> with SingleTickerProvid
                           percentChange: '+75.06%',
                         ),
                       ),
-                      Positioned(
-                        left: rankLeft,
-                        bottom: avatarTop,
-                        child: const RankBadge(rank: 10),
-                      ),
+                      // Positioned(
+                      //   left: rankLeft,
+                      //   bottom: avatarTop,
+                      //   child: const RankBadge(rank: 10),
+                      // ),
                     ],
                   );
                 },
