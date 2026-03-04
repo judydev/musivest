@@ -79,7 +79,7 @@ class InvestmentCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    ScoreBadge(score: '2.7', size: 56),
+                    ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.medium),
                   ],
                   ),
                 ),

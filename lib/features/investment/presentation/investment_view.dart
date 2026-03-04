@@ -248,7 +248,7 @@ class _TrackListCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           InvestmentSummary(amount: r'$1.1k', percentChange: '+75.06%'),
-                          ScoreBadge(score: '2.7', size: 56),
+                          ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.medium),
                         ],
                       ),
                     ),
@@ -346,7 +346,7 @@ class _TrackViewTab extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 mainAxisSize: MainAxisSize.max,
                 children: [
-                  ScoreBadge(score: '5.2', size: 56),
+                  ScoreBadge(score: '5.2', badgeSize: ScoreBadgeSize.medium),
                   Text(
                     track.name,
                     style: theme.textTheme.titleMedium?.copyWith(

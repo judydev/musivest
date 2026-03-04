@@ -1,44 +1,56 @@
 import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
+
+enum ScoreBadgeSize {
+  small(30),
+  medium(56),
+  large(84);
+
+  const ScoreBadgeSize(this.size);
+
+  final double size;
+}
 
 /// UI-only starburst badge showing a numeric score.
 class ScoreBadge extends StatelessWidget {
   const ScoreBadge({
     super.key,
     required this.score,
-    this.size = 72,
+    this.badgeSize = ScoreBadgeSize.medium,
   });
 
   /// Score to show inside the badge.
   final String score;
 
-  /// Overall size (width and height) of the badge.
-  final double size;
+  /// Preset badge size (small 30, medium 56, large 84). Score font size scales with it.
+  final ScoreBadgeSize badgeSize;
+
+  /// Font size scales with badge size (~36% of badge size).
+  static double fontSizeForBadgeSize(double badgeSize) => badgeSize * 0.36;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = badgeSize.size;
+    final textStyle = theme.textTheme.headlineSmall?.copyWith(
+      color: Colors.white,
+      fontWeight: FontWeight.w800,
+      fontSize: fontSizeForBadgeSize(s),
+    );
 
     return SizedBox(
-      width: size,
-      height: size,
+      width: s,
+      height: s,
       child: Stack(
         alignment: Alignment.center,
         children: [
           CustomPaint(
-            size: Size(size, size),
+            size: Size(s, s),
             painter: _StarburstPainter(
               color: const Color(0xFF1D9BF0), // bright blue similar to reference
             ),
           ),
-          Text(
-            score,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
+          Text(score, style: textStyle),
         ],
       ),
     );

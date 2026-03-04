@@ -1,0 +1,398 @@
+import 'package:flutter/material.dart';
+import 'package:musivest/core/widgets/dropdown.dart';
+import 'package:musivest/features/investment/data/fakedata.dart';
+import 'package:musivest/features/investment/presentation/score_badge.dart';
+
+class CommunityView extends StatelessWidget {
+  const CommunityView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          // title: const Text('Community'),
+          actions: [
+            IconButton(
+              padding: const EdgeInsets.only(right: 16),
+              icon: Icon(Icons.search, size: 32, color: Colors.grey[600]),
+              onPressed: () {},
+            ),
+          ],
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Tastemakers'),
+              Tab(text: 'Works'),
+              Tab(text: 'Artists'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            const _TastemakersTab(),
+            const _WorksTab(),
+            const _ArtistsTab(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Base one-row list tile: rank, leading widget, expanded content, percent change, optional trailing.
+class _CommunityListTile extends StatelessWidget {
+  const _CommunityListTile({
+    required this.rank,
+    required this.leading,
+    required this.content,
+    required this.percentChange,
+    this.trailing,
+  });
+
+  final int rank;
+  final Widget leading;
+  final Widget content;
+  final String percentChange;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isPositive = percentChange.startsWith('+');
+    final percentStyle = TextStyle(
+      color: isPositive ? Colors.green : Colors.red,
+      fontWeight: FontWeight.w500,
+    );
+    return Row(
+      children: [
+        Text('$rank', style: theme.textTheme.titleMedium),
+        const SizedBox(width: 16),
+        leading,
+        const SizedBox(width: 12),
+        Expanded(child: content),
+        Text(percentChange, style: percentStyle),
+        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+      ],
+    );
+  }
+}
+
+/// One-row list tile: rank, avatar, name, percent change, score badge.
+class _TastemakerListTile extends StatelessWidget {
+  const _TastemakerListTile({
+    required this.rank,
+    required this.avatarUrl,
+    required this.name,
+    required this.percentChange,
+    required this.score,
+  });
+
+  final int rank;
+  final String avatarUrl;
+  final String name;
+  final String percentChange;
+  final String score;
+
+  @override
+  Widget build(BuildContext context) {
+    return _CommunityListTile(
+      rank: rank,
+      leading: CircleAvatar(
+        radius: 18,
+        backgroundImage: NetworkImage(avatarUrl),
+      ),
+      content: Text(
+        name,
+        style: Theme.of(context).textTheme.bodyLarge,
+        overflow: TextOverflow.ellipsis,
+      ),
+      percentChange: percentChange,
+      trailing: ScoreBadge(score: score, badgeSize: ScoreBadgeSize.small),
+    );
+  }
+}
+
+/// One-row list tile for Works tab: order number, artwork, track name, artist name, percent change.
+class _TrackListTile extends StatelessWidget {
+  const _TrackListTile({
+    required this.rank,
+    required this.artworkUrl,
+    required this.trackName,
+    required this.artistName,
+    required this.percentChange,
+  });
+
+  final int rank;
+  final String artworkUrl;
+  final String trackName;
+  final String artistName;
+  final String percentChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _CommunityListTile(
+      rank: rank,
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.network(
+          artworkUrl,
+          width: 48,
+          height: 48,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(
+            width: 48,
+            height: 48,
+            color: theme.colorScheme.surfaceContainerHighest,
+            child: Icon(Icons.music_note, color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ),
+      ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            trackName,
+            style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            artistName,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+      percentChange: percentChange,
+    );
+  }
+}
+
+/// One-row list tile for Artists tab: order number, artist name, percent change.
+class _ArtistListTile extends StatelessWidget {
+  const _ArtistListTile({
+    required this.rank,
+    required this.artistName,
+    required this.percentChange,
+  });
+
+  final int rank;
+  final String artistName;
+  final String percentChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _CommunityListTile(
+      rank: rank,
+      leading: CircleAvatar(
+        radius: 24,
+        backgroundColor: theme.colorScheme.primaryContainer,
+        child: Text(
+          artistName.isNotEmpty ? artistName[0].toUpperCase() : '?',
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.onPrimaryContainer,
+          ),
+        ),
+      ),
+      content: Text(
+        artistName,
+        style: theme.textTheme.bodyLarge,
+        overflow: TextOverflow.ellipsis,
+      ),
+      percentChange: percentChange,
+    );
+  }
+}
+
+class _WorksTab extends StatelessWidget {
+  const _WorksTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: SizedBox(
+              width: 220,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Expanded(
+                    child: Dropdown(
+                      items: const ['Any Genre', 'Pop', 'Hip-Hop', 'Rock', 'Electronic'],
+                      onChanged: (value) {},
+                      value: 'Any Genre',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Dropdown(
+                    items: const ['daily', 'weekly', 'monthly', 'quarterly'],
+                    onChanged: (value) {},
+                    value: 'weekly',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              itemCount: fakeWorks.length,
+              separatorBuilder: (context, i) => const Divider(height: 16),
+              itemBuilder: (context, index) {
+                final work = fakeWorks[index];
+                return _TrackListTile(
+                  rank: index + 1,
+                  artworkUrl: work['artworkUrl']!,
+                  trackName: work['trackName']!,
+                  artistName: work['artistName']!,
+                  percentChange: work['percentChange']!,
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ArtistsTab extends StatelessWidget {
+  const _ArtistsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: SizedBox(
+              width: 220,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Expanded(
+                    child: Dropdown(
+                      items: const ['Any Genre', 'Pop', 'Hip-Hop', 'Rock', 'Electronic'],
+                      onChanged: (value) {},
+                      value: 'Any Genre',
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Dropdown(
+                    items: const ['daily', 'weekly', 'monthly', 'quarterly'],
+                    onChanged: (value) {},
+                    value: 'daily',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              itemCount: fakeArtists.length,
+              separatorBuilder: (context, i) => const Divider(height: 16),
+              itemBuilder: (context, index) {
+                final artist = fakeArtists[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: _ArtistListTile(
+                    rank: index + 1,
+                    artistName: artist['artistName']!,
+                    percentChange: artist['percentChange']!,
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TastemakersTab extends StatelessWidget {
+  const _TastemakersTab();
+
+  static const List<String> filters = [
+    'Connection',
+    'Local',
+    'Global',
+    'Genre',
+    'Earners',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                for (var i = 0; i < filters.length; i++) ...[
+                  FilterChip(
+                    label: Text(filters[i]),
+                    labelPadding: EdgeInsets.zero,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    onSelected: (_) {},
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Dropdown(
+              items: const ['daily', 'weekly', 'monthly', 'quarterly'],
+              onChanged: (value) {},
+              value: 'daily',
+            ),
+          ),
+
+          Expanded(
+            child: ListView.separated(
+              itemCount: fakeUsers.length,
+              separatorBuilder: (context, i) => const Divider(height: 16),
+              itemBuilder: (context, index) {
+                final user = fakeUsers[index];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                  child: _TastemakerListTile(
+                    rank: index + 1,
+                    avatarUrl: user['avatarUrl']!,
+                    name: user['name']!,
+                    percentChange: user['percentChange']!,
+                    score: user['score']!,
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

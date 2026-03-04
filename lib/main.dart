@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:musivest/features/investment/presentation/community_view.dart';
 import 'package:musivest/features/investment/presentation/investment_view.dart';
 import 'core/config/supabase_config.dart';
 import 'features/auth/data/datasources/supabase_auth_provider.dart';
@@ -74,7 +75,7 @@ class _MainScreenState extends State<MainScreen> {
       case 1:
         return const InvestmentView();
       case 2:
-        return const Center(child: Text('Leaderboard'));
+        return const CommunityView();
       case 3:
         return const Center(child: Text('Studio'));
       case 4:
