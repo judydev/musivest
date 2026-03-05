@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
+import 'package:musivest/features/investment/presentation/invest_page1.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
@@ -81,29 +82,6 @@ class UserProfileView extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              ProfileActionButton(
-                label: 'Invest',
-                onPressed: () {
-                  // TODO: handle Invest action
-                },
-              ),
-              ProfileActionButton(
-                label: 'Follow',
-                onPressed: () {
-                  // TODO: handle Follow action
-                },
-              ),
-              ProfileActionButton(
-                label: 'Message',
-                onPressed: () {
-                  // TODO: handle Message action
-                },
               ),
             ],
           ),
@@ -303,7 +281,10 @@ class _FeedCard extends StatelessWidget {
                 ProfileActionButton(
                   label: 'Invest',
                   onPressed: () {
-                    // TODO: handle Invest from feed
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const InvestPage1()),
+                    );
                   },
                 ),
               ],

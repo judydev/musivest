@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/dropdown.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/wallet_badge.dart';
-// import 'package:musivest/features/community/presentation/rank_badge.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
-import 'package:musivest/features/investment/presentation/investment_summary.dart';
+import 'package:musivest/features/investment/presentation/investment_amount.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
+import 'package:musivest/features/investment/presentation/track_artwork.dart';
 
 class InvestmentView extends StatefulWidget {
   const InvestmentView({super.key});
@@ -80,15 +80,12 @@ class _InvestmentViewState extends State<InvestmentView> with SingleTickerProvid
                   // Three badges distributed evenly (by center)
                   const scoreBadgeSize = 72.0;
                   const walletBadgeWidth = 100.0; // approximate pill width
-                  // const rankBadgeSize = 96.0; // diameter
 
                   final segmentWidth = badgeZoneWidth / 3;
                   final scoreLeft =
                       badgeZoneStart - scoreBadgeSize;
                   final walletLeft =
                       badgeZoneStart + segmentWidth * 1.5 - walletBadgeWidth;
-                  // final rankLeft =
-                  //     badgeZoneStart + segmentWidth * 2.5 - rankBadgeSize / 2;
 
                   // Vertical: avatar centered; badges in top / middle / lower third
                   final avatarTop =
@@ -116,11 +113,6 @@ class _InvestmentViewState extends State<InvestmentView> with SingleTickerProvid
                           percentChange: '+75.06%',
                         ),
                       ),
-                      // Positioned(
-                      //   left: rankLeft,
-                      //   bottom: avatarTop,
-                      //   child: const RankBadge(rank: 10),
-                      // ),
                     ],
                   );
                 },
@@ -247,7 +239,7 @@ class _TrackListCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          InvestmentSummary(amount: r'$1.1k', percentChange: '+75.06%'),
+                          InvestmentAmount(amount: r'$1.1k', percentChange: '+75.06%'),
                           ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.medium),
                         ],
                       ),
@@ -336,7 +328,7 @@ class _TrackViewTab extends StatelessWidget {
       children: [
         Row(
           children: [
-            _TrackArtwork(
+            TrackArtwork(
               imageUrl: track.artworkUrl,
               size: TrackArtworkSize.large,
             ),
@@ -366,7 +358,7 @@ class _TrackViewTab extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: InvestmentSummary(
+                    child: InvestmentAmount(
                       amount: amountStr,
                       percentChange: '+75.06%',
                     ),
@@ -386,57 +378,6 @@ class _TrackViewTab extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-enum TrackArtworkSize {
-  large(200),
-  medium(120);
-
-  const TrackArtworkSize(this.width);
-
-  final double width;
-
-  /// 4:5 width to height ratio.
-  double get height => width * 5 / 4;
-}
-
-class _TrackArtwork extends StatelessWidget {
-  const _TrackArtwork({
-    this.imageUrl,
-    this.size = TrackArtworkSize.medium,
-  });
-
-  final String? imageUrl;
-  final TrackArtworkSize size;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = size.width;
-    final h = size.height;
-    if (imageUrl != null && imageUrl!.isNotEmpty) {
-      return Image.network(
-        imageUrl!,
-        width: w,
-        height: h,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _placeholder(context, w, h),
-      );
-    }
-    return _placeholder(context, w, h);
-  }
-
-  Widget _placeholder(BuildContext context, double width, double height) {
-    return Container(
-      width: width,
-      height: height,
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Icon(
-        Icons.music_note,
-        size: 40,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
     );
   }
 }

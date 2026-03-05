@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/theme.dart';
 
-class InvestmentSummary extends StatelessWidget {
+class InvestmentAmount extends StatelessWidget {
   final String amount;
   final String percentChange;
 
-  const InvestmentSummary({
+  const InvestmentAmount({
     super.key,
     this.amount = r'$1.1k',
     this.percentChange = '+75.06%',
