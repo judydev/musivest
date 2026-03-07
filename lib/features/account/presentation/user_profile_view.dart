@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:musivest/features/account/presentation/profile_avatar.dart';
+import 'package:musivest/features/account/presentation/profile_header.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
-import 'package:musivest/features/investment/presentation/score_badge.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 
@@ -37,53 +36,7 @@ class UserProfileView extends StatelessWidget {
       body: Column(
         children: [
           const SizedBox(height: 10),
-          Row(
-            children: [
-              // Profile avatar on the left
-              const SizedBox(width: 16),
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  const ProfileAvatar(size: AvatarSize.medium),
-                  Positioned(
-                    right: 0,
-                    child: ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.small),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Artist name on top
-                    Padding(
-                      padding: const EdgeInsets.only(left: 16),
-                      child: Text(
-                        user.name ?? '',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    // Row with three columns: followers, investments, investors
-                    const Row(
-                      children: [
-                        Expanded(
-                          child: _ProfileStat(value: '0', label: 'Followers'),
-                        ),
-                        Expanded(
-                          child: _ProfileStat(value: '0', label: 'Investments'),
-                        ),
-                        Expanded(
-                          child: _ProfileStat(value: '0', label: 'Investors'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          ProfileHeader(user: user),
 
           // Compose the tab view inside a DefaultTabController and let it
           // take up the remaining vertical space.
@@ -105,31 +58,6 @@ class UserProfileView extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ProfileStat extends StatelessWidget {
-  const _ProfileStat({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      children: [
-        Text(
-          value,
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall,
-        ),
-      ],
     );
   }
 }

@@ -151,6 +151,14 @@ final List<TrackInvestments> fakeTrackInvestmentsList = [
   ),
 ];
 
+/// Fake "my" track investments for the account page.
+/// Returns items with non-empty investments for demo.
+List<TrackInvestments> get myTrackInvestments =>
+    fakeTrackInvestmentsList
+        .where((ti) => ti.trackInvestments.isNotEmpty)
+        .take(5)
+        .toList();
+
 Future<TrackInvestments> loadDraculaTrackInvestments() async {
   final artistJson = await rootBundle.loadString(
     'assets/fakedata/artists.json',
