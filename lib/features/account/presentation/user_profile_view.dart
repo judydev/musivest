@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
-import 'package:musivest/features/investment/presentation/invest_page1.dart';
+import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
-import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 
 class UserProfileView extends StatelessWidget {
   final AppUser user;
@@ -207,190 +206,9 @@ class _FeedTab extends StatelessWidget {
         final trackInvestments = worksDescending[index];
         return Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: _FeedCard(trackInvestments: trackInvestments),
+          child: FeedCard(trackInvestments: trackInvestments),
         );
       },
-    );
-  }
-}
-
-class _FeedCard extends StatelessWidget {
-  const _FeedCard({required this.trackInvestments});
-
-  final TrackInvestments trackInvestments;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final track = trackInvestments.track;
-
-    // Very simple mock stats for now.
-    final saves = 120;
-    final comments = 34;
-    final investments = trackInvestments.trackInvestments.length * 10 + 5;
-    const percentChange = '+75.06%';
-
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Top list tile: artist avatar, artist + track, invest button on the right.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Text(
-                    track.artistName.isNotEmpty ? track.artistName[0].toUpperCase() : '?',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        track.artistName,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        track.name,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ProfileActionButton(
-                  label: 'Invest',
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const InvestPage1()),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-          // Artwork full width.
-          AspectRatio(
-            aspectRatio: 4 / 3,
-            child: track.artworkUrl.isNotEmpty
-                ? Image.network(
-                    track.artworkUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.music_note,
-                        color: theme.colorScheme.onSurfaceVariant,
-                        size: 40,
-                      ),
-                    ),
-                  )
-                : Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.music_note,
-                      color: theme.colorScheme.onSurfaceVariant,
-                      size: 40,
-                    ),
-                  ),
-          ),
-          // Bottom stats row.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _FeedStat(label: 'Saves', value: '$saves'),
-                _FeedStat(label: 'Comments', value: '$comments'),
-                _FeedStat(label: 'Investments', value: '$investments'),
-                Text(
-                  percentChange,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF0D9488),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FeedStat extends StatelessWidget {
-  const _FeedStat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Reusable profile action button with rounded square shape (border radius 10).
-class ProfileActionButton extends StatelessWidget {
-  const ProfileActionButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  static const _shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(10)),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(shape: _shape),
-      onPressed: onPressed,
-      child: Text(label),
     );
   }
 }

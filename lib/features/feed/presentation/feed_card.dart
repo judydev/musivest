@@ -1,0 +1,231 @@
+import 'package:flutter/material.dart';
+import 'package:musivest/features/investment/domain/entities/track.dart';
+import 'package:musivest/features/investment/domain/entities/track_investment.dart';
+import 'package:musivest/features/investment/presentation/invest_button.dart';
+import 'package:video_player/video_player.dart';
+
+class FeedCard extends StatelessWidget {
+  const FeedCard({super.key, required this.trackInvestments});
+
+  final TrackInvestments trackInvestments;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final track = trackInvestments.track;
+
+    // Very simple mock stats for now.
+    final saves = 120;
+    final comments = 34;
+    final investments = trackInvestments.trackInvestments.length * 10 + 5;
+    const percentChange = '+75.06%';
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                  backgroundImage: track.artistImageUrl.isNotEmpty
+                      ? NetworkImage(track.artistImageUrl)
+                      : null,
+                  child: track.artistImageUrl.isEmpty
+                      ? Text(
+                          track.artistName.isNotEmpty ? track.artistName[0].toUpperCase() : '?',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onPrimaryContainer,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        track.artistName,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        track.trackName,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const InvestButton(),
+                IconButton(
+                  onPressed: () {},
+                  icon: const Icon(Icons.more_horiz),
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+          // Track media: tap preview to start playback.
+          _TrackMedia(track: track),
+          // Bottom stats row.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _FeedStat(label: 'Saves', value: '$saves'),
+                _FeedStat(label: 'Comments', value: '$comments'),
+                _FeedStat(label: 'Investments', value: '$investments'),
+                Text(
+                  percentChange,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFF0D9488),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrackMedia extends StatefulWidget {
+  const _TrackMedia({required this.track});
+
+  final Track track;
+
+  @override
+  State<_TrackMedia> createState() => _TrackMediaState();
+}
+
+class _TrackMediaState extends State<_TrackMedia> {
+  VideoPlayerController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.track.videoAssetPath.isNotEmpty) {
+      _controller = VideoPlayerController.asset(widget.track.videoAssetPath)
+        ..initialize().then((_) => setState(() {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    if (widget.track.videoAssetPath.isNotEmpty && _controller != null) {
+      if (!_controller!.value.isInitialized) {
+        return AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Container(
+            color: theme.colorScheme.surfaceContainerHighest,
+            alignment: Alignment.center,
+            child: const CircularProgressIndicator(),
+          ),
+        );
+      }
+      return AspectRatio(
+        aspectRatio: _controller!.value.aspectRatio,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            VideoPlayer(_controller!),
+            Center(
+              child: IconButton(
+                icon: Icon(
+                  _controller!.value.isPlaying ? Icons.pause : Icons.play_arrow,
+                  color: Colors.white,
+                  size: 48,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _controller!.value.isPlaying
+                        ? _controller!.pause()
+                        : _controller!.play();
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: widget.track.artworkUrl.isNotEmpty
+          ? Image.network(
+              widget.track.artworkUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _mediaFallback(theme),
+            )
+          : _mediaFallback(theme),
+    );
+  }
+
+  Widget _mediaFallback(ThemeData theme) {
+    return Container(
+      color: theme.colorScheme.surfaceContainerHighest,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.music_note,
+        color: theme.colorScheme.onSurfaceVariant,
+        size: 40,
+      ),
+    );
+  }
+}
+
+class _FeedStat extends StatelessWidget {
+  const _FeedStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}

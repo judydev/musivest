@@ -34,7 +34,7 @@ class InvestmentCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  trackInvestments.track.name,
+                  trackInvestments.track.trackName,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),

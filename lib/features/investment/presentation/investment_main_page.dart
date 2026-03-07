@@ -221,7 +221,7 @@ class _TrackListCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      trackInvestments.track.name,
+                      trackInvestments.track.trackName,
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -343,7 +343,7 @@ class _TrackViewTab extends StatelessWidget {
                 children: [
                   ScoreBadge(score: '5.2', badgeSize: ScoreBadgeSize.medium),
                   Text(
-                    track.name,
+                    track.trackName,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

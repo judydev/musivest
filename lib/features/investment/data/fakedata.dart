@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:http/http.dart' as http;
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
@@ -69,7 +72,7 @@ final List<TrackInvestments> fakeTrackInvestmentsList = [
       id: 'track-1',
       artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+1',
       artistName: 'Artist One',
-      name: 'First Hit Song',
+      trackName: 'First Hit Song',
     ),
     userId: 'user-1',
     trackInvestments: [
@@ -91,7 +94,7 @@ final List<TrackInvestments> fakeTrackInvestmentsList = [
       id: 'track-2',
       artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+2',
       artistName: 'Artist Two',
-      name: 'Second Summer Jam',
+      trackName: 'Second Summer Jam',
     ),
     userId: 'user-1',
     trackInvestments: [
@@ -113,7 +116,7 @@ final List<TrackInvestments> fakeTrackInvestmentsList = [
       id: 'track-3',
       artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+3',
       artistName: 'Artist Three',
-      name: 'The Acoustic Ballad',
+      trackName: 'The Acoustic Ballad',
     ),
     userId: 'user-2',
     trackInvestments: [
@@ -130,7 +133,7 @@ final List<TrackInvestments> fakeTrackInvestmentsList = [
       id: 'track-4',
       artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+4',
       artistName: 'Artist Four',
-      name: 'The Dance Party',
+      trackName: 'The Dance Party',
     ),
     userId: 'user-2',
     trackInvestments: [],
@@ -141,9 +144,68 @@ final List<TrackInvestments> fakeTrackInvestmentsList = [
       id: 'track-5',
       artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+5',
       artistName: 'Artist Five',
-      name: 'The Hip Hop Hit',
+      trackName: 'The Hip Hop Hit',
     ),
     userId: 'user-2',
     trackInvestments: [],
   ),
 ];
+
+Future<TrackInvestments> loadDraculaTrackInvestments() async {
+  final artistJson = await rootBundle.loadString(
+    'assets/fakedata/artists.json',
+  );
+  final trackJson = await rootBundle.loadString(
+    'assets/fakedata/tracks.json',
+  );
+
+  final artistMap = jsonDecode(artistJson) as Map<String, dynamic>;
+  final trackMap = jsonDecode(trackJson) as Map<String, dynamic>;
+
+  final artistProfileUrl = (artistMap['profileUrl'] as String?) ?? '';
+  final artistImageUrl =
+      artistProfileUrl.isNotEmpty ? await _spotifyOEmbedThumbnailUrl(artistProfileUrl) : '';
+
+  final track = Track(
+    id: (trackMap['id'] as String?)?.trim().isNotEmpty == true
+        ? trackMap['id'] as String
+        : 'dracula',
+    artworkUrl: (trackMap['artworkUrl'] as String?) ?? '',
+    artistName: (artistMap['artistName'] as String?) ?? '',
+    trackName: (trackMap['trackName'] as String?) ?? '',
+    artistImageUrl: artistImageUrl,
+    youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
+    videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
+  );
+
+  return TrackInvestments(
+    id: 'trackinv-dracula',
+    track: track,
+    userId: 'user-1',
+    trackInvestments: [
+      TrackInvestment(
+        id: 'trackinv-dracula-1',
+        investmentAmount: 175.0,
+        investmentDate: DateTime.now().subtract(const Duration(days: 8)),
+      ),
+      TrackInvestment(
+        id: 'trackinv-dracula-2',
+        investmentAmount: 60.0,
+        investmentDate: DateTime.now().subtract(const Duration(days: 3)),
+      ),
+    ],
+  );
+}
+
+Future<String> _spotifyOEmbedThumbnailUrl(String spotifyUrl) async {
+  try {
+    final uri = Uri.https('open.spotify.com', '/oembed', {'url': spotifyUrl});
+    final response = await http.get(uri);
+    if (response.statusCode != 200) return '';
+    final map = jsonDecode(response.body);
+    final thumbnailUrl = (map is Map<String, dynamic>) ? map['thumbnail_url'] : null;
+    return thumbnailUrl is String ? thumbnailUrl : '';
+  } catch (_) {
+    return '';
+  }
+}

@@ -4,60 +4,123 @@ import 'package:musivest/features/investment/presentation/track_artwork.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 
-class InvestPage1 extends StatelessWidget {
+class InvestPage1 extends StatefulWidget {
   const InvestPage1({super.key});
 
   @override
+  State<InvestPage1> createState() => _InvestPage1State();
+}
+
+class _InvestPage1State extends State<InvestPage1> {
+  int _selectedIndex = 0; // 0 = Buy, 1 = Sell
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(),
-        body: Column(
-          children: [
-            ListTile(
-              leading: ProfileAvatar(size: AvatarSize.small),
-              title: const Text('Artist Name'),
-              subtitle: const Text('Track Name'),
-              trailing: IconButton(
-                onPressed: () {},
-                icon: const Icon(Icons.more_horiz),
-              ),
+    return Scaffold(
+      appBar: AppBar(),
+      body: Column(
+        children: [
+          ListTile(
+            leading: const ProfileAvatar(size: AvatarSize.small),
+            title: const Text('Artist Name'),
+            subtitle: const Text('Track Name'),
+            trailing: IconButton(
+              onPressed: () {},
+              icon: const Icon(Icons.more_horiz),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-              child: Row(
-                children: [
-                  const TrackArtwork(
-                    size: TrackArtworkSize.large,
-                    orientation: TrackArtworkOrientation.landscape,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+            child: Row(
+              children: [
+                const TrackArtwork(
+                  size: TrackArtworkSize.large,
+                  orientation: TrackArtworkOrientation.landscape,
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: SizedBox(
+                    height: 120,
+                    child: LineChart(points: generatePoints()),
                   ),
-                  const SizedBox(width: 20),
-                  // Line chart on the right
-                  Expanded(
-                    child: SizedBox(
-                      height: 120,
-                      child: LineChart(points: generatePoints()),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const TabBar(
-              tabs: [
-                Tab(text: 'Buy'),
-                Tab(text: 'Sell'),
+                ),
               ],
             ),
-            const Expanded(
-              child: TabBarView(
-                children: [
-                  _OrderForm(modeLabel: 'Buy'),
-                  _OrderForm(modeLabel: 'Sell'),
-                ],
+          ),
+          // Buy/Sell
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _TabStyleButton(
+                    label: 'Buy',
+                    selected: _selectedIndex == 0,
+                    onTap: () => setState(() => _selectedIndex = 0),
+                  ),
+                ),
+                Expanded(
+                  child: _TabStyleButton(
+                    label: 'Sell',
+                    selected: _selectedIndex == 1,
+                    onTap: () => setState(() => _selectedIndex = 1),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _OrderForm(
+              modeLabel: _selectedIndex == 0 ? 'Buy' : 'Sell',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A full-width button styled like a tab (filled when selected, outline when not).
+class _TabStyleButton extends StatelessWidget {
+  const _TabStyleButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Material(
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outlineVariant,
+                width: selected ? 3 : 1,
               ),
             ),
-          ],
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: selected
+                  ? theme.colorScheme.onPrimaryContainer
+                  : theme.colorScheme.onSurfaceVariant,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+            ),
+          ),
         ),
       ),
     );
@@ -128,12 +191,25 @@ class _OrderForm extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color.fromARGB(255, 0, 30, 230),
+                foregroundColor: Colors.white,
+                textStyle: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
               onPressed: () {
                 // TODO: handle confirm
               },
-              child: Text('Confirm $modeLabel'),
+              child: const Text('Confirm'),
             ),
           ),
+          const SizedBox(height: 40),
         ],
       ),
     );

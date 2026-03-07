@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/dropdown.dart';
+import 'package:musivest/core/widgets/search_button.dart';
 import 'package:musivest/features/account/presentation/user_profile_view.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
@@ -16,11 +17,7 @@ class CommunityView extends StatelessWidget {
         appBar: AppBar(
           // title: const Text('Community'),
           actions: [
-            IconButton(
-              padding: const EdgeInsets.only(right: 16),
-              icon: Icon(Icons.search, size: 32, color: Colors.grey[600]),
-              onPressed: () {},
-            ),
+            SearchButton(onSearch: () {}),
           ],
           bottom: const TabBar(
             tabs: [
