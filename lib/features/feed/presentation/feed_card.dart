@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/invest_button.dart';
@@ -30,21 +31,9 @@ class FeedCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  backgroundImage: track.artistImageUrl.isNotEmpty
-                      ? NetworkImage(track.artistImageUrl)
-                      : null,
-                  child: track.artistImageUrl.isEmpty
-                      ? Text(
-                          track.artistName.isNotEmpty ? track.artistName[0].toUpperCase() : '?',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onPrimaryContainer,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        )
-                      : null,
+                ProfileAvatar(
+                  size: AvatarSize.small,
+                  imageUrl: track.artistImageUrl.isNotEmpty ? track.artistImageUrl : null,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

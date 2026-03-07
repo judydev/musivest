@@ -2,18 +2,30 @@ import 'package:flutter/material.dart';
 
 class ProfileAvatar extends StatelessWidget {
   final AvatarSize size;
-  const ProfileAvatar({super.key, this.size = AvatarSize.medium});
+  final String? imageUrl;
+
+  const ProfileAvatar({
+    super.key,
+    this.size = AvatarSize.medium,
+    this.imageUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasUrl = imageUrl != null && imageUrl!.isNotEmpty;
+
     return CircleAvatar(
       radius: size.radius,
-      backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-      child: Icon(
-        Icons.person,
-        size: size.radius,
-        color: Theme.of(context).colorScheme.onPrimaryContainer,
-      ),
+      backgroundColor: theme.colorScheme.primaryContainer,
+      backgroundImage: hasUrl ? NetworkImage(imageUrl!) : null,
+      child: !hasUrl
+          ? Icon(
+              Icons.person,
+              size: size.radius,
+              color: theme.colorScheme.onPrimaryContainer,
+            )
+          : null,
     );
   }
 }
