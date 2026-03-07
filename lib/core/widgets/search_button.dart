@@ -10,9 +10,8 @@ class SearchButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      icon: Icon(Icons.search, size: 32, color: Colors.grey[600]),
+      icon: Icon(Icons.search, size: 32, color: Colors.grey[400]),
       onPressed: onSearch,
-      tooltip: 'Search',
     );
   }
 }

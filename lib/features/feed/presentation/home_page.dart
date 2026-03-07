@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/search_button.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
+import 'package:musivest/features/account/presentation/user_profile_bottom_sheet_view.dart';
+import 'package:musivest/features/auth/domain/entities/app_user.dart';
 // import 'package:musivest/features/charts/data/repositories/charts_repository.dart';
 // import 'package:musivest/features/feed/data/chart_entry_mapper.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
@@ -33,16 +35,35 @@ class HomePage extends StatelessWidget {
                 children: [
                   const ProfileAvatar(size: AvatarSize.medium),
                   const SizedBox(width: 12),
-                  ...fakeUsers.take(8).map(
-                    (u) => Padding(
+                  ...List.generate(8, (index) {
+                    final u = fakeUsers[index];
+                    final name = u['name']!;
+                    return Padding(
                       padding: const EdgeInsets.only(right: 12),
                       child: _ProfileChip(
-                        label: u['name']!,
+                        label: name,
                         avatarUrl: u['avatarUrl'],
                         isYou: false,
+                        onTap: () {
+                          showModalBottomSheet<void>(
+                            context: context,
+                            isScrollControlled: true,
+                            // useSafeArea: true,
+                            builder: (context) => DraggableScrollableSheet(
+                              initialChildSize: 1,
+                              minChildSize: 0.5,
+                              maxChildSize: 1,
+                              expand: false,
+                              builder: (context, scrollController) =>
+                                  UserProfileBottomSheetView(
+                                user: AppUser(id: 'user-$index', name: name),
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 ],
               ),
             ),
@@ -146,30 +167,25 @@ class _ProfileChip extends StatelessWidget {
     required this.label,
     this.avatarUrl,
     this.isYou = false,
+    this.onTap,
   });
 
   final String label;
   final String? avatarUrl;
   final bool isYou;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
+    final content = Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (isYou)
-          const ProfileAvatar(size: AvatarSize.small)
-        else
-          CircleAvatar(
-            radius: 28,
-            backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl!) : null,
-            backgroundColor: theme.colorScheme.primaryContainer,
-            child: avatarUrl == null
-                ? Icon(Icons.person, color: theme.colorScheme.onPrimaryContainer)
-                : null,
-          ),
+        ProfileAvatar(
+          size: AvatarSize.small,
+          imageUrl: isYou ? null : avatarUrl,
+        ),
         const SizedBox(height: 6),
         SizedBox(
           width: 64,
@@ -182,6 +198,15 @@ class _ProfileChip extends StatelessWidget {
           ),
         ),
       ],
+    );
+    if (onTap == null) return content;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: content,
+      ),
     );
   }
 }

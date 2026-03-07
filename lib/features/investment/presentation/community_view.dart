@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/dropdown.dart';
 import 'package:musivest/core/widgets/search_button.dart';
-import 'package:musivest/features/account/presentation/user_profile_view.dart';
+import 'package:musivest/features/account/presentation/user_profile_bottom_sheet_view.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/charts/data/repositories/charts_repository.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
@@ -16,7 +16,6 @@ class CommunityView extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          // title: const Text('Community'),
           actions: [
             SearchButton(onSearch: () {}),
           ],
@@ -88,6 +87,7 @@ class _TastemakerListTile extends StatelessWidget {
     required this.name,
     required this.percentChange,
     required this.score,
+    this.onTap,
   });
 
   final int rank;
@@ -95,10 +95,11 @@ class _TastemakerListTile extends StatelessWidget {
   final String name;
   final String percentChange;
   final String score;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return _CommunityListTile(
+    final tile = _CommunityListTile(
       rank: rank,
       leading: CircleAvatar(
         radius: 18,
@@ -111,6 +112,15 @@ class _TastemakerListTile extends StatelessWidget {
       ),
       percentChange: percentChange,
       trailing: ScoreBadge(score: score, badgeSize: ScoreBadgeSize.small),
+    );
+    if (onTap == null) return tile;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: tile,
+      ),
     );
   }
 }
@@ -436,13 +446,12 @@ class _ArtistsTab extends StatelessWidget {
                       showModalBottomSheet<void>(
                         context: context,
                         isScrollControlled: true,
-                        useSafeArea: true,
                         builder: (context) => DraggableScrollableSheet(
-                          initialChildSize: 0.9,
+                          initialChildSize: 1,
                           minChildSize: 0.5,
                           maxChildSize: 1,
                           expand: false,
-                          builder: (context, scrollController) => UserProfileView(
+                          builder: (context, scrollController) => UserProfileBottomSheetView(
                             user: AppUser(
                               id: 'artist-$index',
                               name: artistName,
@@ -516,14 +525,33 @@ class _TastemakersTab extends StatelessWidget {
               separatorBuilder: (context, i) => const Divider(height: 16),
               itemBuilder: (context, index) {
                 final user = fakeUsers[index];
+                final name = user['name']!;
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                   child: _TastemakerListTile(
                     rank: index + 1,
                     avatarUrl: user['avatarUrl']!,
-                    name: user['name']!,
+                    name: name,
                     percentChange: user['percentChange']!,
                     score: user['score']!,
+                    onTap: () {
+                      showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (context) => DraggableScrollableSheet(
+                          initialChildSize: 1,
+                          minChildSize: 0.5,
+                          maxChildSize: 1,
+                          expand: false,
+                          builder: (context, scrollController) => UserProfileBottomSheetView(
+                            user: AppUser(
+                              id: 'tastemaker-$index',
+                              name: name,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 );
               },

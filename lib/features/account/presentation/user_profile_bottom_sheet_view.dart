@@ -5,9 +5,9 @@ import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 
-class UserProfileView extends StatelessWidget {
+class UserProfileBottomSheetView extends StatelessWidget {
   final AppUser user;
-  const UserProfileView({super.key, required this.user});
+  const UserProfileBottomSheetView({super.key, required this.user});
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +31,8 @@ class UserProfileView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(user.name ?? ''),
+        leading: null,
+        automaticallyImplyLeading: false,
       ),
       body: Column(
         children: [

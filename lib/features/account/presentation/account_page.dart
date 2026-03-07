@@ -133,6 +133,7 @@ class _SignedInAccountView extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: ProfileHeader(user: user),
           ),
+          // personal feed
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
