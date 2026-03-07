@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_header.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
+import 'package:musivest/features/community/presentation/follow_button.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
+import 'package:musivest/features/investment/presentation/invest_button.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 
@@ -38,7 +40,15 @@ class UserProfileBottomSheetView extends StatelessWidget {
         children: [
           const SizedBox(height: 10),
           ProfileHeader(user: user),
-
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              const InvestButton(),
+              const SizedBox(width: 12),
+              FollowButton(userId: user.id),
+            ],
+          ),
           // Compose the tab view inside a DefaultTabController and let it
           // take up the remaining vertical space.
           Expanded(

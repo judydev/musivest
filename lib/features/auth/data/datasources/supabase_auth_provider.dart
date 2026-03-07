@@ -10,6 +10,13 @@ class SupabaseAuthProvider implements IAuthProvider {
       : _auth = auth ?? Supabase.instance.client.auth;
 
   final GoTrueClient _auth;
+  final SupabaseClient _client = Supabase.instance.client;
+
+  @override
+  Future<bool> emailExists(String email) async {
+    final result = await _client.rpc('email_exists', params: {'check_email': email});
+    return result as bool? ?? false;
+  }
 
   @override
   Future<void> sendOtp({required String email}) async {
@@ -23,6 +30,7 @@ class SupabaseAuthProvider implements IAuthProvider {
   Future<AppUser> verifyOtp({
     required String email,
     required String token,
+    String? username,
   }) async {
     final response = await _auth.verifyOTP(
       type: OtpType.email,
@@ -32,6 +40,16 @@ class SupabaseAuthProvider implements IAuthProvider {
     final user = response.user;
     if (user == null) {
       throw AuthException('Verification failed: no user returned');
+    }
+    if (username != null && username.trim().isNotEmpty) {
+      await _client.from('users').upsert(
+        {
+          'id': user.id,
+          'email': email,
+          'username': username.trim(),
+        },
+        onConflict: 'id',
+      );
     }
     return _toAppUser(user);
   }

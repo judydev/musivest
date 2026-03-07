@@ -56,7 +56,7 @@ class HomePage extends StatelessWidget {
                               expand: false,
                               builder: (context, scrollController) =>
                                   UserProfileBottomSheetView(
-                                user: AppUser(id: 'user-$index', name: name),
+                                user: AppUser(id: 'user-$index', username: name),
                               ),
                             ),
                           );

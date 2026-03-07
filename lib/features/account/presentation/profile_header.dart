@@ -33,7 +33,7 @@ class ProfileHeader extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(left: 16),
                 child: Text(
-                  user.name ?? '',
+                  user.username ?? '',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),

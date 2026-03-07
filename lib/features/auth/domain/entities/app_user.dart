@@ -3,14 +3,14 @@ class AppUser {
   const AppUser({
     required this.id,
     this.email,
-    this.name,
+    this.username,
     this.avatarUrl,
     this.isArtist = false,
   });
 
   final String id;
   final String? email;
-  final String? name;
+  final String? username;
   final String? avatarUrl;
   final bool isArtist;
 }

@@ -129,10 +129,7 @@ class _SignedInAccountView extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: ProfileHeader(user: user),
-          ),
+          ProfileHeader(user: user),
           // personal feed
           Expanded(
             child: ListView.builder(

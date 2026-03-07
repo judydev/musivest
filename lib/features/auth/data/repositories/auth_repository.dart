@@ -10,6 +10,9 @@ class AuthRepository implements IAuthRepository {
   final IAuthProvider _authProvider;
 
   @override
+  Future<bool> emailExists(String email) => _authProvider.emailExists(email);
+
+  @override
   Future<void> sendOtp({required String email}) =>
       _authProvider.sendOtp(email: email);
 
@@ -17,8 +20,9 @@ class AuthRepository implements IAuthRepository {
   Future<AppUser> verifyOtp({
     required String email,
     required String token,
+    String? username,
   }) =>
-      _authProvider.verifyOtp(email: email, token: token);
+      _authProvider.verifyOtp(email: email, token: token, username: username);
 
   @override
   Future<AppUser> signInAnonymously() => _authProvider.signInAnonymously();

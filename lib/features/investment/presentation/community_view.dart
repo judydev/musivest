@@ -454,7 +454,7 @@ class _ArtistsTab extends StatelessWidget {
                           builder: (context, scrollController) => UserProfileBottomSheetView(
                             user: AppUser(
                               id: 'artist-$index',
-                              name: artistName,
+                              username: artistName,
                               isArtist: true,
                             ),
                           ),
@@ -547,7 +547,7 @@ class _TastemakersTab extends StatelessWidget {
                           builder: (context, scrollController) => UserProfileBottomSheetView(
                             user: AppUser(
                               id: 'tastemaker-$index',
-                              name: name,
+                              username: name,
                             ),
                           ),
                         ),
