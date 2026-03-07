@@ -38,18 +38,17 @@ class ProfileHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              // Row with three columns: followers, investments, investors
-              const Row(
+              // Row: followers, investments; investors only for artists
+              Row(
+                mainAxisAlignment: MainAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _ProfileStat(value: '0', label: 'Followers'),
-                  ),
-                  Expanded(
-                    child: _ProfileStat(value: '0', label: 'Investments'),
-                  ),
-                  Expanded(
-                    child: _ProfileStat(value: '0', label: 'Investors'),
-                  ),
+                  const _ProfileStat(value: '0', label: 'Followers'),
+                  const SizedBox(width: 24),
+                  const _ProfileStat(value: '0', label: 'Investments'),
+                  if (user.isArtist) ...[
+                    const SizedBox(width: 24),
+                    const _ProfileStat(value: '0', label: 'Investors'),
+                  ],
                 ],
               ),
             ],

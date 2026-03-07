@@ -21,11 +21,11 @@ class UserProfileBottomSheetView extends StatelessWidget {
       ],
     );
 
-    const tabBarView = TabBarView(
+    final tabBarView = TabBarView(
       children: [
-        _InvestmentsTabContent(),
-        Center(child: Text('Grids tab')),
-        _FeedTab(),
+        const _InvestmentsTabContent(),
+        _InvestmentActivityTabContent(user: user),
+        const _PersonalFeedTabContent(),
       ],
     );
 
@@ -119,9 +119,35 @@ class _InvestmentsTabContent extends StatelessWidget {
   }
 }
 
+/// Grid tab showing investment activities of the current user, using FeedCard.
+class _InvestmentActivityTabContent extends StatelessWidget {
+  const _InvestmentActivityTabContent({required this.user});
+
+  final AppUser user;
+
+  @override
+  Widget build(BuildContext context) {
+    final trackInvestments = fakeTrackInvestmentsList
+        .where((ti) => ti.userId == user.id && ti.trackInvestments.isNotEmpty)
+        .toList();
+    final items = trackInvestments.isEmpty ? myTrackInvestments : trackInvestments;
+
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: FeedCard(trackInvestments: items[index]),
+        );
+      },
+    );
+  }
+}
+
 /// Feed tab showing works in descending order as cards.
-class _FeedTab extends StatelessWidget {
-  const _FeedTab();
+class _PersonalFeedTabContent extends StatelessWidget {
+  const _PersonalFeedTabContent();
 
   @override
   Widget build(BuildContext context) {

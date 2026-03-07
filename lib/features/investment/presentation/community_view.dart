@@ -455,6 +455,7 @@ class _ArtistsTab extends StatelessWidget {
                             user: AppUser(
                               id: 'artist-$index',
                               name: artistName,
+                              isArtist: true,
                             ),
                           ),
                         ),
