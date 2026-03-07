@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:musivest/features/account/presentation/account_page.dart';
+import 'package:musivest/features/feed/presentation/home_page.dart';
+import 'package:musivest/features/investment/presentation/community_view.dart';
+import 'package:musivest/features/investment/presentation/investment_main_page.dart';
 import 'core/config/supabase_config.dart';
 import 'features/auth/data/datasources/supabase_auth_provider.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
@@ -69,19 +73,18 @@ class _MainScreenState extends State<MainScreen> {
   Widget _buildPage(int index) {
     switch (index) {
       case 0:
-        return const Center(child: Text('Home'));
+        return const HomePage();
       case 1:
-        return const Center(child: Text('Investment'));
+        return const InvestmentMainPage();
       case 2:
-        return const Center(child: Text('Leaderboard'));
+        return const CommunityView();
       case 3:
         return const Center(child: Text('Studio'));
       case 4:
         return _isLoggedIn
-            ? AccountDetailsPage(
+            ? AccountPage(
                 user: _currentUser!,
                 authRepository: widget.authRepository,
-                onLogout: () => widget.authRepository.signOut(),
               )
             : AuthView(viewModel: widget.authViewModel);
       default:
@@ -126,89 +129,3 @@ class _MainScreenState extends State<MainScreen> {
   }
 }
 
-class AccountDetailsPage extends StatelessWidget {
-  const AccountDetailsPage({
-    super.key,
-    required this.user,
-    required this.authRepository,
-    required this.onLogout,
-  });
-
-  final AppUser user;
-  final IAuthRepository authRepository;
-  final VoidCallback onLogout;
-
-  @override
-  Widget build(BuildContext context) {
-    final displayLabel = user.email.isEmpty ? 'Anonymous user' : user.email;
-    final isAnonymous = user.email.isEmpty;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircleAvatar(
-              radius: 48,
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              child: Icon(
-                Icons.person,
-                size: 48,
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Account',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              displayLabel,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
-            const SizedBox(height: 32),
-            if (isAnonymous)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: FilledButton.icon(
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => Scaffold(
-                          appBar: AppBar(title: const Text('Create account')),
-                          body: AuthView(
-                            linkAccountMode: true,
-                            viewModel: AuthViewModel(
-                              authRepository: authRepository,
-                              isLinkingAccount: true,
-                              onLinkSuccess: () => Navigator.of(context).pop(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(double.infinity, 48),
-                  ),
-                  icon: const Icon(Icons.email_outlined, size: 20),
-                  label: const Text('Create account with email'),
-                ),
-              ),
-            OutlinedButton(
-              onPressed: onLogout,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 48),
-              ),
-              child: const Text('Log out'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
