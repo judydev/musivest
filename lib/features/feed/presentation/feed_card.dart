@@ -60,11 +60,6 @@ class FeedCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 InvestButton(track: track),
-                IconButton(
-                  onPressed: () {},
-                  icon: const Icon(Icons.more_horiz),
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
               ],
             ),
           ),
