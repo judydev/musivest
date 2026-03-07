@@ -1,5 +1,6 @@
 class Track {
   final String id;
+  final String artistId;
   final String artworkUrl;
   final String artistName;
   final String trackName;
@@ -12,6 +13,7 @@ class Track {
     required this.artworkUrl,
     required this.artistName,
     required this.trackName,
+    this.artistId = '',
     this.artistImageUrl = '',
     this.youtubeUrl = '',
     this.videoAssetPath = '',

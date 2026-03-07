@@ -1,9 +1,11 @@
-
 import 'package:flutter/material.dart';
+import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/presentation/invest_page1.dart';
 
 class InvestButton extends StatelessWidget {
-  const InvestButton({super.key});
+  const InvestButton({super.key, this.track});
+
+  final Track? track;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +26,16 @@ class InvestButton extends StatelessWidget {
       onPressed: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const InvestPage1()),
+          MaterialPageRoute(
+            builder: (context) => InvestPage1(
+              trackId: track?.id ?? '',
+              artistId: track?.artistId ?? '',
+              artistName: track?.artistName ?? '',
+              trackName: track?.trackName ?? '',
+              artistImageUrl: track?.artistImageUrl,
+              artworkUrl: track?.artworkUrl,
+            ),
+          ),
         );
       },
       child: const Text('Invest'),

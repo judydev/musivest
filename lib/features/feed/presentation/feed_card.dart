@@ -16,8 +16,6 @@ class FeedCard extends StatelessWidget {
     final track = trackInvestments.track;
 
     // Very simple mock stats for now.
-    final saves = 120;
-    final comments = 34;
     final investments = trackInvestments.trackInvestments.length * 10 + 5;
     const percentChange = '+75.06%';
 
@@ -61,7 +59,7 @@ class FeedCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const InvestButton(),
+                InvestButton(track: track),
                 IconButton(
                   onPressed: () {},
                   icon: const Icon(Icons.more_horiz),
@@ -78,8 +76,6 @@ class FeedCard extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _FeedStat(label: 'Saves', value: '$saves'),
-                _FeedStat(label: 'Comments', value: '$comments'),
                 _FeedStat(label: 'Investments', value: '$investments'),
                 Text(
                   percentChange,

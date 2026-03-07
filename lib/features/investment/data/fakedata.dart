@@ -170,6 +170,7 @@ Future<TrackInvestments> loadDraculaTrackInvestments() async {
     id: (trackMap['id'] as String?)?.trim().isNotEmpty == true
         ? trackMap['id'] as String
         : 'dracula',
+    artistId: (trackMap['artistId'] as String?) ?? (artistMap['id'] as String?) ?? '',
     artworkUrl: (trackMap['artworkUrl'] as String?) ?? '',
     artistName: (artistMap['artistName'] as String?) ?? '',
     trackName: (trackMap['trackName'] as String?) ?? '',

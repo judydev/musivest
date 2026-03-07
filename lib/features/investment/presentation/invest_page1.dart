@@ -5,7 +5,22 @@ import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 
 class InvestPage1 extends StatefulWidget {
-  const InvestPage1({super.key});
+  const InvestPage1({
+    super.key,
+    this.trackId = '',
+    this.artistId = '',
+    this.artistName = '',
+    this.trackName = '',
+    this.artistImageUrl,
+    this.artworkUrl,
+  });
+
+  final String trackId;
+  final String artistId;
+  final String artistName;
+  final String trackName;
+  final String? artistImageUrl;
+  final String? artworkUrl;
 
   @override
   State<InvestPage1> createState() => _InvestPage1State();
@@ -21,9 +36,12 @@ class _InvestPage1State extends State<InvestPage1> {
       body: Column(
         children: [
           ListTile(
-            leading: const ProfileAvatar(size: AvatarSize.small),
-            title: const Text('Artist Name'),
-            subtitle: const Text('Track Name'),
+            leading: ProfileAvatar(
+              size: AvatarSize.small,
+              imageUrl: widget.artistImageUrl,
+            ),
+            title: Text(widget.artistName.isNotEmpty ? widget.artistName : 'Artist Name'),
+            subtitle: Text(widget.trackName.isNotEmpty ? widget.trackName : 'Track Name'),
             trailing: IconButton(
               onPressed: () {},
               icon: const Icon(Icons.more_horiz),
@@ -33,7 +51,8 @@ class _InvestPage1State extends State<InvestPage1> {
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
             child: Row(
               children: [
-                const TrackArtwork(
+                TrackArtwork(
+                  imageUrl: widget.artworkUrl,
                   size: TrackArtworkSize.large,
                   orientation: TrackArtworkOrientation.landscape,
                 ),

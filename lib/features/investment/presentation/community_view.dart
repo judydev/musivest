@@ -3,6 +3,7 @@ import 'package:musivest/core/widgets/dropdown.dart';
 import 'package:musivest/core/widgets/search_button.dart';
 import 'package:musivest/features/account/presentation/user_profile_view.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
+import 'package:musivest/features/charts/data/repositories/charts_repository.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 
@@ -47,6 +48,7 @@ class _CommunityListTile extends StatelessWidget {
     required this.content,
     required this.percentChange,
     this.trailing,
+    this.trailingStyle,
   });
 
   final int rank;
@@ -54,15 +56,16 @@ class _CommunityListTile extends StatelessWidget {
   final Widget content;
   final String percentChange;
   final Widget? trailing;
+  final TextStyle? trailingStyle;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isPositive = percentChange.startsWith('+');
-    final percentStyle = TextStyle(
-      color: isPositive ? Colors.green : Colors.red,
-      fontWeight: FontWeight.w500,
-    );
+    final percentStyle = trailingStyle ??
+        TextStyle(
+          color: percentChange.startsWith('+') ? Colors.green : Colors.red,
+          fontWeight: FontWeight.w500,
+        );
     return Row(
       children: [
         Text('$rank', style: theme.textTheme.titleMedium),
@@ -173,6 +176,81 @@ class _TrackListTile extends StatelessWidget {
   }
 }
 
+/// One-row list tile for chart entries: rank, artwork, track, artist, play count.
+class _ChartTrackListTile extends StatelessWidget {
+  const _ChartTrackListTile({
+    required this.rank,
+    required this.artworkUrl,
+    required this.trackName,
+    required this.artistName,
+    required this.playCount,
+  });
+
+  final int rank;
+  final String artworkUrl;
+  final String trackName;
+  final String artistName;
+  final int playCount;
+
+  static String _formatPlayCount(int n) {
+    if (n >= 1000000) return '${(n / 1000000).toStringAsFixed(1)}M';
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
+    return n.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _CommunityListTile(
+      rank: rank,
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: artworkUrl.isNotEmpty
+            ? Image.network(
+                artworkUrl,
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => _placeholder(theme),
+              )
+            : _placeholder(theme),
+      ),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            trackName,
+            style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            artistName,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+      percentChange: '${_formatPlayCount(playCount)} plays',
+      trailingStyle: TextStyle(
+        color: theme.colorScheme.onSurfaceVariant,
+        fontWeight: FontWeight.w500,
+      ),
+    );
+  }
+
+  Widget _placeholder(ThemeData theme) => Container(
+        width: 48,
+        height: 48,
+        color: theme.colorScheme.surfaceContainerHighest,
+        child: Icon(Icons.music_note, color: theme.colorScheme.onSurfaceVariant),
+      );
+}
+
 /// One-row list tile for Artists tab: order number, artist name, percent change.
 class _ArtistListTile extends StatelessWidget {
   const _ArtistListTile({
@@ -224,6 +302,8 @@ class _ArtistListTile extends StatelessWidget {
 class _WorksTab extends StatelessWidget {
   const _WorksTab();
 
+  static final _chartsRepository = ChartsRepository();
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -256,17 +336,45 @@ class _WorksTab extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: ListView.separated(
-              itemCount: fakeWorks.length,
-              separatorBuilder: (context, i) => const Divider(height: 16),
-              itemBuilder: (context, index) {
-                final work = fakeWorks[index];
-                return _TrackListTile(
-                  rank: index + 1,
-                  artworkUrl: work['artworkUrl']!,
-                  trackName: work['trackName']!,
-                  artistName: work['artistName']!,
-                  percentChange: work['percentChange']!,
+            child: FutureBuilder(
+              future: _chartsRepository.getTopTracks(limit: 50),
+              builder: (context, snapshot) {
+                final entries = snapshot.data ?? [];
+                if (entries.isEmpty && snapshot.connectionState != ConnectionState.waiting) {
+                  return ListView.separated(
+                    itemCount: fakeWorks.length,
+                    separatorBuilder: (context, i) => const Divider(height: 16),
+                    itemBuilder: (context, index) {
+                      final work = fakeWorks[index];
+                      return _TrackListTile(
+                        rank: index + 1,
+                        artworkUrl: work['artworkUrl']!,
+                        trackName: work['trackName']!,
+                        artistName: work['artistName']!,
+                        percentChange: work['percentChange']!,
+                      );
+                    },
+                  );
+                }
+                if (entries.isEmpty) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return ListView.separated(
+                  itemCount: entries.length,
+                  separatorBuilder: (context, i) => const Divider(height: 16),
+                  itemBuilder: (context, index) {
+                    final e = entries[index];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: _ChartTrackListTile(
+                        rank: e.rank,
+                        artworkUrl: e.artworkUrl,
+                        trackName: e.trackName,
+                        artistName: e.artistName,
+                        playCount: e.playCount,
+                      ),
+                    );
+                  },
                 );
               },
             ),
