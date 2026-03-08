@@ -477,10 +477,6 @@ class _TastemakersTab extends StatelessWidget {
 
   static const List<String> filters = [
     'Connection',
-    'Local',
-    'Global',
-    'Genre',
-    'Earners',
   ];
 
   @override
