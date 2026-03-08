@@ -159,35 +159,136 @@ List<TrackInvestments> get myTrackInvestments =>
         .take(5)
         .toList();
 
-Future<TrackInvestments> loadDraculaTrackInvestments() async {
-  final artistJson = await rootBundle.loadString(
-    'assets/fakedata/artists.json',
-  );
-  final trackJson = await rootBundle.loadString(
-    'assets/fakedata/tracks.json',
-  );
+/// Loads all tracks from artists.json and tracks.json.
+/// Supports both single-object and array formats.
+/// Throws on asset/parse errors.
+Future<List<TrackInvestments>> loadAllTrackInvestments() async {
+  try {
+    final artistJson = await rootBundle.loadString(
+      'assets/fakedata/artists.json',
+    );
+    final trackJson = await rootBundle.loadString(
+      'assets/fakedata/tracks.json',
+    );
 
-  final artistMap = jsonDecode(artistJson) as Map<String, dynamic>;
-  final trackMap = jsonDecode(trackJson) as Map<String, dynamic>;
+    final artistDecoded = jsonDecode(artistJson);
+    final trackDecoded = jsonDecode(trackJson);
 
-  final artistProfileUrl = (artistMap['profileUrl'] as String?) ?? '';
-  final artistImageUrl =
-      artistProfileUrl.isNotEmpty ? await _spotifyOEmbedThumbnailUrl(artistProfileUrl) : '';
+    final artistList = _toArtistList(artistDecoded);
+    final trackList = _toTrackList(trackDecoded);
 
-  final track = Track(
-    id: (trackMap['id'] as String?)?.trim().isNotEmpty == true
-        ? trackMap['id'] as String
-        : 'dracula',
-    artistId: (trackMap['artistId'] as String?) ?? (artistMap['id'] as String?) ?? '',
-    artworkUrl: (trackMap['artworkUrl'] as String?) ?? '',
-    artistName: (artistMap['artistName'] as String?) ?? '',
-    trackName: (trackMap['trackName'] as String?) ?? '',
-    artistImageUrl: artistImageUrl,
-    youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
-    videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
-  );
+    if (artistList.isEmpty || trackList.isEmpty) {
+      throw FormatException(
+        'artists.json or tracks.json must be a non-empty array.',
+      );
+    }
 
-  return TrackInvestments(
+    final artistById = <String, Map<String, dynamic>>{};
+    for (final a in artistList) {
+      if (a is Map<String, dynamic> && a['id'] is String) {
+        artistById[a['id'] as String] = a;
+      }
+    }
+
+    final uniqueProfileUrls = artistById.values
+        .map((a) => (a['profileUrl'] as String?) ?? '')
+        .where((u) => u.isNotEmpty)
+        .toSet()
+        .toList();
+    final imageFutures = uniqueProfileUrls.map(_spotifyOEmbedThumbnailUrl);
+    final images = await Future.wait(imageFutures);
+    final profileUrlToImage = {
+      for (var i = 0; i < uniqueProfileUrls.length; i++)
+        uniqueProfileUrls[i]: images[i],
+    };
+
+    final results = <TrackInvestments>[];
+    for (var i = 0; i < trackList.length; i++) {
+      final trackMap = trackList[i] as Map<String, dynamic>;
+      final artistId = trackMap['artistId'] as String? ?? '';
+      final artistMap = artistById[artistId];
+
+      final artistProfileUrl = (artistMap?['profileUrl'] as String?) ?? '';
+      final artistImageUrl = profileUrlToImage[artistProfileUrl] ?? '';
+
+      final track = Track(
+        id: (trackMap['id'] as String?)?.trim().isNotEmpty == true
+            ? trackMap['id'] as String
+            : 'track-$i',
+        artistId: artistId,
+        artworkUrl: (trackMap['artworkUrl'] as String?) ?? '',
+        artistName: (artistMap?['artistName'] as String?) ?? '',
+        trackName: (trackMap['trackName'] as String?) ?? '',
+        artistImageUrl: artistImageUrl,
+        youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
+        videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
+      );
+
+      results.add(TrackInvestments(
+        id: 'trackinv-${track.id}',
+        track: track,
+        userId: 'user-1',
+        trackInvestments: [
+          TrackInvestment(
+            id: 'trackinv-${track.id}-1',
+            investmentAmount: 100.0 + i * 10,
+            investmentDate: DateTime.now().subtract(Duration(days: i % 7)),
+          ),
+        ],
+      ));
+    }
+    return results;
+  } on FormatException catch (e) {
+    throw FormatException('Invalid fakedata JSON: ${e.message}');
+  } catch (e) {
+    throw StateError('loadAllTrackInvestments failed: $e');
+  }
+}
+
+/// Loads the featured track from artists.json and tracks.json.
+/// Supports both single-object and array formats.
+/// Throws on asset/parse errors.
+Future<TrackInvestments> loadTrackInvestments() async {
+  try {
+    final artistJson = await rootBundle.loadString(
+      'assets/fakedata/artists.json',
+    );
+    final trackJson = await rootBundle.loadString(
+      'assets/fakedata/tracks.json',
+    );
+
+    final artistDecoded = jsonDecode(artistJson);
+    final trackDecoded = jsonDecode(trackJson);
+
+    final artistMap = _toArtistMap(artistDecoded, preferredTrackArtistId: 'tame-impala');
+    final trackMap = _toTrackMap(trackDecoded, preferredId: 'dracula');
+
+    if (artistMap == null || trackMap == null) {
+      throw FormatException(
+        'artists.json or tracks.json has invalid format. '
+        'Expected object or non-empty array with id, artistName/profileUrl (artists) '
+        'and id, trackName, artistId (tracks).',
+      );
+    }
+
+    final artistProfileUrl = (artistMap['profileUrl'] as String?) ?? '';
+    final artistImageUrl =
+        artistProfileUrl.isNotEmpty ? await _spotifyOEmbedThumbnailUrl(artistProfileUrl) : '';
+
+    final track = Track(
+      id: (trackMap['id'] as String?)?.trim().isNotEmpty == true
+          ? trackMap['id'] as String
+          : 'dracula',
+      artistId: (trackMap['artistId'] as String?) ?? (artistMap['id'] as String?) ?? '',
+      artworkUrl: (trackMap['artworkUrl'] as String?) ?? '',
+      artistName: (artistMap['artistName'] as String?) ?? '',
+      trackName: (trackMap['trackName'] as String?) ?? '',
+      artistImageUrl: artistImageUrl,
+      youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
+      videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
+    );
+
+    return TrackInvestments(
     id: 'trackinv-dracula',
     track: track,
     userId: 'user-1',
@@ -204,6 +305,65 @@ Future<TrackInvestments> loadDraculaTrackInvestments() async {
       ),
     ],
   );
+  } on FormatException catch (e) {
+    throw FormatException('Invalid fakedata JSON: ${e.message}');
+  } catch (e) {
+    throw StateError('loadTrackInvestments failed: $e');
+  }
+}
+
+/// Normalizes artist JSON to a List of Maps.
+List<dynamic> _toArtistList(dynamic decoded) {
+  if (decoded is List) return decoded;
+  if (decoded is Map<String, dynamic>) return [decoded];
+  return [];
+}
+
+/// Normalizes track JSON to a List of Maps.
+List<dynamic> _toTrackList(dynamic decoded) {
+  if (decoded is List) return decoded;
+  if (decoded is Map<String, dynamic>) return [decoded];
+  return [];
+}
+
+/// Normalizes artist JSON to a single Map. Handles object or array.
+Map<String, dynamic>? _toArtistMap(dynamic decoded, {String? preferredTrackArtistId}) {
+  if (decoded is Map<String, dynamic>) {
+    return decoded;
+  }
+  if (decoded is List && decoded.isNotEmpty) {
+    final list = decoded;
+    if (preferredTrackArtistId != null) {
+      for (final item in list) {
+        if (item is Map<String, dynamic> && item['id'] == preferredTrackArtistId) {
+          return item;
+        }
+      }
+    }
+    final first = list.first;
+    return first is Map<String, dynamic> ? first : null;
+  }
+  return null;
+}
+
+/// Normalizes track JSON to a single Map. Handles object or array.
+Map<String, dynamic>? _toTrackMap(dynamic decoded, {String? preferredId}) {
+  if (decoded is Map<String, dynamic>) {
+    return decoded;
+  }
+  if (decoded is List && decoded.isNotEmpty) {
+    final list = decoded;
+    if (preferredId != null) {
+      for (final item in list) {
+        if (item is Map<String, dynamic> && item['id'] == preferredId) {
+          return item;
+        }
+      }
+    }
+    final first = list.first;
+    return first is Map<String, dynamic> ? first : null;
+  }
+  return null;
 }
 
 Future<String> _spotifyOEmbedThumbnailUrl(String spotifyUrl) async {

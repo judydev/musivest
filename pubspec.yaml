@@ -25,4 +25,4 @@ flutter:
     - .env
     - assets/fakedata/artists.json
     - assets/fakedata/tracks.json
-    - assets/media/dracula.mp4
+    - assets/media/

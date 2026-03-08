@@ -70,35 +70,22 @@ class HomePage extends StatelessWidget {
           ),
           // _TrendingSection(repository: _chartsRepository),
           Expanded(
-            child: FutureBuilder<TrackInvestments>(
-              future: loadDraculaTrackInvestments(),
+            child: FutureBuilder<List<TrackInvestments>>(
+              future: loadAllTrackInvestments(),
               builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: LinearProgressIndicator());
+                }
+                final items = snapshot.hasData && snapshot.data!.isNotEmpty
+                    ? snapshot.data!
+                    : fakeTrackInvestmentsList;
                 return ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: 1 + fakeTrackInvestmentsList.length,
+                  itemCount: items.length,
                   itemBuilder: (context, index) {
-                    if (index == 0) {
-                      if (snapshot.hasData) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: FeedCard(trackInvestments: snapshot.data!),
-                        );
-                      }
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Padding(
-                          padding: EdgeInsets.only(bottom: 16),
-                          child: LinearProgressIndicator(),
-                        );
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: FeedCard(trackInvestments: fakeTrackInvestmentsList[0]),
-                      );
-                    }
-                    final item = fakeTrackInvestmentsList[index - 1];
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 16),
-                      child: FeedCard(trackInvestments: item),
+                      child: FeedCard(trackInvestments: items[index]),
                     );
                   },
                 );
