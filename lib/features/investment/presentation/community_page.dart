@@ -4,6 +4,7 @@ import 'package:musivest/core/widgets/dropdown.dart';
 import 'package:musivest/features/account/presentation/user_profile_bottom_sheet_view.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/charts/data/repositories/charts_repository.dart';
+import 'package:musivest/features/community/data/repositories/follow_repository.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 
@@ -98,15 +99,15 @@ class _CommunityListTile extends StatelessWidget {
 class _TastemakerListTile extends StatelessWidget {
   const _TastemakerListTile({
     required this.rank,
-    required this.avatarUrl,
     required this.name,
     required this.percentChange,
     required this.score,
+    this.avatarUrl,
     this.onTap,
   });
 
   final int rank;
-  final String avatarUrl;
+  final String? avatarUrl;
   final String name;
   final String percentChange;
   final String score;
@@ -114,12 +115,25 @@ class _TastemakerListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasAvatar = avatarUrl != null && avatarUrl!.isNotEmpty;
     final tile = _CommunityListTile(
       rank: rank,
-      leading: CircleAvatar(
-        radius: 18,
-        backgroundImage: NetworkImage(avatarUrl),
-      ),
+      leading: hasAvatar
+          ? CircleAvatar(
+              radius: 18,
+              backgroundImage: NetworkImage(avatarUrl!),
+            )
+          : CircleAvatar(
+              radius: 18,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Text(
+                name.isNotEmpty ? name[0].toUpperCase() : '?',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ),
       content: Text(
         name,
         style: Theme.of(context).textTheme.bodyLarge,
@@ -493,18 +507,88 @@ class _ArtistsTab extends StatelessWidget {
   }
 }
 
-class _TastemakersTab extends StatelessWidget {
+class _TastemakersTab extends StatefulWidget {
   const _TastemakersTab({required this.bundle});
 
   final FakeDataBundle bundle;
 
-  static const List<String> filters = [
-    'Connection',
-  ];
+  @override
+  State<_TastemakersTab> createState() => _TastemakersTabState();
+}
+
+class _TastemakersTabState extends State<_TastemakersTab> {
+  static const _pageSize = 10;
+  static const List<String> filters = ['Connection'];
+
+  final _followRepository = FollowRepository();
+  final _cachedUsers = <AppUser>[];
+  bool _isLoading = false;
+  bool _hasMore = true;
+  int _offset = 0;
+  bool _connectionFilterSelected = false;
+  late ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController()..addListener(_onScroll);
+    _loadMore();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_hasMore || _isLoading) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 200) {
+      _loadMore();
+    }
+  }
+
+  void _onFilterSelected(int index) {
+    if (index == 0) {
+      setState(() {
+        _connectionFilterSelected = !_connectionFilterSelected;
+        _cachedUsers.clear();
+        _offset = 0;
+        _hasMore = true;
+      });
+      _loadMore();
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoading || !_hasMore) return;
+    setState(() => _isLoading = true);
+    try {
+      final users = _connectionFilterSelected
+          ? await _followRepository.getMutualConnections(
+              limit: _pageSize,
+              offset: _offset,
+            )
+          : await _followRepository.getUsers(
+              limit: _pageSize,
+              offset: _offset,
+            );
+      if (!mounted) return;
+      setState(() {
+        _cachedUsers.addAll(users);
+        _offset += users.length;
+        _hasMore = users.length >= _pageSize;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final users = bundle.fakeUsers;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -517,7 +601,7 @@ class _TastemakersTab extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
               children: [
-                for (var i = 0; i < filters.length; i++) ...[
+                for (var i = 0; i < filters.length; i++)
                   FilterChip(
                     label: Text(filters[i]),
                     labelPadding: EdgeInsets.zero,
@@ -525,9 +609,9 @@ class _TastemakersTab extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    onSelected: (_) {},
+                    selected: i == 0 ? _connectionFilterSelected : false,
+                    onSelected: (_) => _onFilterSelected(i),
                   ),
-                ],
               ],
             ),
           ),
@@ -539,45 +623,62 @@ class _TastemakersTab extends StatelessWidget {
               value: 'daily',
             ),
           ),
-
           Expanded(
-            child: ListView.separated(
-              itemCount: users.length,
-              separatorBuilder: (context, i) => const Divider(height: 16),
-              itemBuilder: (context, index) {
-                final user = users[index];
-                final name = user['name']!;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-                  child: _TastemakerListTile(
-                    rank: index + 1,
-                    avatarUrl: user['avatarUrl']!,
-                    name: name,
-                    percentChange: user['percentChange']!,
-                    score: user['score']!,
-                    onTap: () {
-                      showModalBottomSheet<void>(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (context) => DraggableScrollableSheet(
-                          initialChildSize: 1,
-                          minChildSize: 0.5,
-                          maxChildSize: 1,
-                          expand: false,
-                          builder: (context, scrollController) => UserProfileBottomSheetView(
-                            user: AppUser(
-                              id: 'tastemaker-$index',
-                              username: name,
-                            ),
-                            bundle: bundle,
+            child: _cachedUsers.isEmpty && !_isLoading
+                ? Center(
+                    child: Text(
+                      _connectionFilterSelected
+                          ? 'No connections yet'
+                          : 'No users',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
+                    ),
+                  )
+                : _cachedUsers.isEmpty && _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : ListView.separated(
+                    controller: _scrollController,
+                    itemCount: _cachedUsers.length + (_isLoading ? 1 : 0),
+                    separatorBuilder: (context, _) => const Divider(height: 16),
+                    itemBuilder: (context, index) {
+                      if (index >= _cachedUsers.length) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      final user = _cachedUsers[index];
+                      final name = user.username ?? 'User';
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                        child: _TastemakerListTile(
+                          rank: index + 1,
+                          avatarUrl: user.avatarUrl,
+                          name: name,
+                          percentChange: '—',
+                          score: '0',
+                          onTap: () {
+                            showModalBottomSheet<void>(
+                              context: context,
+                              isScrollControlled: true,
+                              builder: (context) => DraggableScrollableSheet(
+                                initialChildSize: 1,
+                                minChildSize: 0.5,
+                                maxChildSize: 1,
+                                expand: false,
+                                builder: (context, scrollController) =>
+                                    UserProfileBottomSheetView(
+                                  user: user,
+                                  bundle: widget.bundle,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       );
                     },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),

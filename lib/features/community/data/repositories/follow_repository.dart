@@ -43,4 +43,9 @@ class FollowRepository implements IFollowRepository {
       {int limit = 10, int offset = 0}) async {
     return _datasource.getMutualConnections(limit: limit, offset: offset);
   }
+
+  @override
+  Future<List<AppUser>> getUsers({int limit = 10, int offset = 0}) async {
+    return _datasource.getUsers(limit: limit, offset: offset);
+  }
 }

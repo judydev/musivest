@@ -21,4 +21,7 @@ abstract interface class IFollowRepository {
 
   /// Returns a list of mutual connections of the current user
   Future<List<AppUser>> getMutualConnections({int limit = 10, int offset = 0});
+
+  /// Returns all users, paginated.
+  Future<List<AppUser>> getUsers({int limit = 10, int offset = 0});
 }

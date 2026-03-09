@@ -13,6 +13,19 @@ class SupabaseFollowDatasource {
 
   String? get _currentUserId => _client.auth.currentUser?.id;
 
+  /// Waits for auth session to restore (e.g. on app startup). Returns user id or null after timeout.
+  Future<String?> _waitForSession() async {
+    try {
+      await _client.auth.onAuthStateChange
+          .where((s) => s.session != null)
+          .first
+          .timeout(const Duration(seconds: 3));
+      return _client.auth.currentUser?.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Inserts a follow relationship. Throws if not authenticated.
   Future<UserFollow> follow(String followingId) async {
     final followerId = _currentUserId;
@@ -91,22 +104,51 @@ class SupabaseFollowDatasource {
         .toList();
   }
 
+  /// Returns all users from the users table, paginated.
+  Future<List<AppUser>> getUsers({int limit = 10, int offset = 0}) async {
+    try {
+      final response = await _client
+          .from('users')
+          .select('id, username, avatar_url, is_artist')
+          .order('id')
+          .range(offset, offset + limit - 1);
+
+      final list = response as List?;
+      if (list == null) return [];
+      return list
+          .map((e) => AppUser.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw Exception('Failed to load users: $e');
+    }
+  }
+
   /// Returns mutual connections: users currentUserId follows who also follow currentUserId.
+  /// Waits briefly for auth session restore on first load (Supabase restores session asynchronously).
   Future<List<AppUser>> getMutualConnections({int limit = 10, int offset = 0}) async {
-    final currentUserId = _currentUserId;
-    if (currentUserId == null) return [];
+    var currentUserId = _currentUserId;
+    if (currentUserId == null) {
+      currentUserId = await _waitForSession();
+      if (currentUserId == null) return [];
+    }
 
-    final response = await _client.rpc(
-      'get_mutual_connections',
-      params: {
-        'p_user_id': currentUserId,
-        'p_limit': limit,
-        'p_offset': offset,
-      },
-    );
+    try {
+      final response = await _client.rpc(
+        'get_mutual_connections',
+        params: {
+          'p_user_id': currentUserId,
+          'p_limit': limit,
+          'p_offset': offset,
+        },
+      );
 
-    return (response as List)
-        .map((e) => AppUser.fromJson(e as Map<String, dynamic>))
-        .toList();
+      final list = response as List?;
+      if (list == null) return [];
+      return list
+          .map((e) => AppUser.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw Exception('Failed to load mutual connections: $e');
+    }
   }
 }
