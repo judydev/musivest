@@ -7,6 +7,8 @@ class Track {
   final String artistImageUrl;
   final String youtubeUrl;
   final String videoAssetPath;
+  /// Spotify popularity (0-100) for this track. Used as base for % growth when history unavailable.
+  final int? popularity;
 
   Track({
     required this.id,
@@ -17,5 +19,6 @@ class Track {
     this.artistImageUrl = '',
     this.youtubeUrl = '',
     this.videoAssetPath = '',
+    this.popularity,
   });
 }

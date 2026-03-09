@@ -3,10 +3,44 @@ import 'package:http/http.dart' as http;
 import 'package:musivest/core/config/charts_config.dart';
 import 'package:musivest/features/charts/domain/entities/chart_entry.dart';
 
-/// Fetches top tracks from Last.fm chart.getTopTracks API.
+/// Last.fm API datasource: chart.getTopTracks and track.getInfo.
 /// Requires LASTFM_API_KEY in .env (free at https://www.last.fm/api/account/create).
 class LastFmChartsDatasource {
   static const _baseUrl = 'https://ws.audioscrobbler.com/2.0/';
+
+  /// Returns current playcount for a track, or null if not found / API error.
+  Future<int?> getTrackPlayCount(String artist, String track) async {
+    final apiKey = lastFmApiKey;
+    if (apiKey.isEmpty || artist.isEmpty || track.isEmpty) {
+      return null;
+    }
+
+    final uri = Uri.parse(_baseUrl).replace(
+      queryParameters: {
+        'method': 'track.getInfo',
+        'api_key': apiKey,
+        'artist': artist,
+        'track': track,
+        'format': 'json',
+      },
+    );
+
+    try {
+      final response = await http.get(uri);
+      if (response.statusCode != 200) return null;
+
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      final trackData = json['track'] as Map<String, dynamic>?;
+      if (trackData == null) return null;
+
+      final playcount = trackData['playcount'];
+      if (playcount == null) return null;
+
+      return int.tryParse(playcount.toString());
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<List<ChartEntry>> getTopTracks({int limit = 50, int page = 1}) async {
     final apiKey = lastFmApiKey;

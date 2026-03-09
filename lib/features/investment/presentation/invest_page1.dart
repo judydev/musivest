@@ -42,10 +42,10 @@ class _InvestPage1State extends State<InvestPage1> {
             ),
             title: Text(widget.artistName.isNotEmpty ? widget.artistName : 'Artist Name'),
             subtitle: Text(widget.trackName.isNotEmpty ? widget.trackName : 'Track Name'),
-            trailing: IconButton(
-              onPressed: () {},
-              icon: const Icon(Icons.more_horiz),
-            ),
+            // trailing: IconButton(
+            //   onPressed: () {},
+            //   icon: const Icon(Icons.more_horiz),
+            // ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -201,7 +201,7 @@ class _OrderForm extends StatelessWidget {
           const SizedBox(height: 12),
           // Available cash field
           Text(
-            'Available cash: \$2,500.00',
+            'Available cash: \$10.00',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

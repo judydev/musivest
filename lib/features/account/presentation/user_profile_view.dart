@@ -6,11 +6,30 @@ import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 
 class UserProfileBottomSheetView extends StatelessWidget {
+  const UserProfileBottomSheetView({super.key, required this.user, this.bundle});
+
   final AppUser user;
-  const UserProfileBottomSheetView({super.key, required this.user});
+  final FakeDataBundle? bundle;
 
   @override
   Widget build(BuildContext context) {
+    if (bundle == null) {
+      return FutureBuilder<FakeDataBundle>(
+        future: loadFakeDataBundle(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          return UserProfileBottomSheetView(
+            user: user,
+            bundle: snapshot.data,
+          );
+        },
+      );
+    }
+
     const tabLength = 3;
 
     const tabBar = TabBar(
@@ -21,11 +40,11 @@ class UserProfileBottomSheetView extends StatelessWidget {
       ],
     );
 
-    const tabBarView = TabBarView(
+    final tabBarView = TabBarView(
       children: [
-        _InvestmentsTabContent(),
-        Center(child: Text('Grids tab')),
-        _FeedTab(),
+        const _InvestmentsTabContent(),
+        const Center(child: Text('Grids tab')),
+        _FeedTab(bundle: bundle!),
       ],
     );
 
@@ -93,7 +112,7 @@ class _InvestmentsTabContent extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '+75.06%',
+                '+75.02%',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: const Color(0xFF0D9488),
                   fontWeight: FontWeight.bold,
@@ -122,12 +141,14 @@ class _InvestmentsTabContent extends StatelessWidget {
 
 /// Feed tab showing works in descending order as cards.
 class _FeedTab extends StatelessWidget {
-  const _FeedTab();
+  const _FeedTab({this.bundle});
+
+  final FakeDataBundle? bundle;
 
   @override
   Widget build(BuildContext context) {
-    // Simple descending order by list index: newest first.
-    final worksDescending = fakeTrackInvestmentsList.reversed.toList();
+    if (bundle == null) return const SizedBox.shrink();
+    final worksDescending = bundle!.trackInvestmentsList.reversed.toList();
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

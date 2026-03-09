@@ -1,40 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/dropdown.dart';
-import 'package:musivest/core/widgets/search_button.dart';
+// import 'package:musivest/core/widgets/search_button.dart';
 import 'package:musivest/features/account/presentation/user_profile_bottom_sheet_view.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/charts/data/repositories/charts_repository.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 
-class CommunityView extends StatelessWidget {
-  const CommunityView({super.key});
+class CommunityPage extends StatelessWidget {
+  const CommunityPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          actions: [
-            SearchButton(onSearch: () {}),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Tastemakers'),
-              Tab(text: 'Works'),
-              Tab(text: 'Artists'),
-            ],
+    return FutureBuilder<FakeDataBundle>(
+      future: loadFakeDataBundle(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final bundle = snapshot.data;
+        if (bundle == null) {
+          return Scaffold(
+            body: Center(
+              child: Text('Failed to load data: ${snapshot.error}'),
+            ),
+          );
+        }
+        return DefaultTabController(
+          length: 3,
+          child: Scaffold(
+            appBar: AppBar(
+              title: const TabBar(
+                tabs: [
+                  Tab(text: 'Tastemakers'),
+                  Tab(text: 'Works'),
+                  Tab(text: 'Artists'),
+                ],
+              ),
+            ),
+            body: TabBarView(
+              children: [
+                _TastemakersTab(bundle: bundle),
+                _WorksTab(bundle: bundle),
+                _ArtistsTab(bundle: bundle),
+              ],
+            ),
           ),
-        ),
-        body: TabBarView(
-          children: [
-            const _TastemakersTab(),
-            const _WorksTab(),
-            const _ArtistsTab(),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -310,8 +325,9 @@ class _ArtistListTile extends StatelessWidget {
 }
 
 class _WorksTab extends StatelessWidget {
-  const _WorksTab();
+  const _WorksTab({required this.bundle});
 
+  final FakeDataBundle bundle;
   static final _chartsRepository = ChartsRepository();
 
   @override
@@ -351,11 +367,12 @@ class _WorksTab extends StatelessWidget {
               builder: (context, snapshot) {
                 final entries = snapshot.data ?? [];
                 if (entries.isEmpty && snapshot.connectionState != ConnectionState.waiting) {
+                  final works = bundle.fakeWorks;
                   return ListView.separated(
-                    itemCount: fakeWorks.length,
+                    itemCount: works.length,
                     separatorBuilder: (context, i) => const Divider(height: 16),
                     itemBuilder: (context, index) {
-                      final work = fakeWorks[index];
+                      final work = works[index];
                       return _TrackListTile(
                         rank: index + 1,
                         artworkUrl: work['artworkUrl']!,
@@ -396,10 +413,13 @@ class _WorksTab extends StatelessWidget {
 }
 
 class _ArtistsTab extends StatelessWidget {
-  const _ArtistsTab();
+  const _ArtistsTab({required this.bundle});
+
+  final FakeDataBundle bundle;
 
   @override
   Widget build(BuildContext context) {
+    final artists = bundle.fakeArtists;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -431,10 +451,10 @@ class _ArtistsTab extends StatelessWidget {
           ),
           Expanded(
             child: ListView.separated(
-              itemCount: fakeArtists.length,
+              itemCount: artists.length,
               separatorBuilder: (context, i) => const Divider(height: 16),
               itemBuilder: (context, index) {
-                final artist = fakeArtists[index];
+                final artist = artists[index];
                 final artistName = artist['artistName']!;
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -457,6 +477,7 @@ class _ArtistsTab extends StatelessWidget {
                               username: artistName,
                               isArtist: true,
                             ),
+                            bundle: bundle,
                           ),
                         ),
                       );
@@ -473,7 +494,9 @@ class _ArtistsTab extends StatelessWidget {
 }
 
 class _TastemakersTab extends StatelessWidget {
-  const _TastemakersTab();
+  const _TastemakersTab({required this.bundle});
+
+  final FakeDataBundle bundle;
 
   static const List<String> filters = [
     'Connection',
@@ -481,6 +504,7 @@ class _TastemakersTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final users = bundle.fakeUsers;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -518,10 +542,10 @@ class _TastemakersTab extends StatelessWidget {
 
           Expanded(
             child: ListView.separated(
-              itemCount: fakeUsers.length,
+              itemCount: users.length,
               separatorBuilder: (context, i) => const Divider(height: 16),
               itemBuilder: (context, index) {
-                final user = fakeUsers[index];
+                final user = users[index];
                 final name = user['name']!;
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
@@ -545,6 +569,7 @@ class _TastemakersTab extends StatelessWidget {
                               id: 'tastemaker-$index',
                               username: name,
                             ),
+                            bundle: bundle,
                           ),
                         ),
                       );

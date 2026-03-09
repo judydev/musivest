@@ -5,54 +5,161 @@ import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 
-final fakeUsers = List.generate(10, (index) {
-  // fake data
-  return {
-    'name': 'User ${index + 1}',
-    'avatarUrl': 'https://i.pravatar.cc/150?img=${index + 10}',
-    'percentChange': '${index.isEven ? '+' : '-'}${(5 + index * 2).toStringAsFixed(2)}%',
-    'score': (2.5 + 0.1 * index).toStringAsFixed(1),
-  };
-});
+/// Bundle of all fake data loaded from artists.json and tracks.json.
+class FakeDataBundle {
+  FakeDataBundle({
+    required this.fakeUsers,
+    required this.fakeArtists,
+    required this.fakeWorks,
+    required this.trackInvestmentsList,
+  });
 
-/// Fake artists for Community Artists tab: artistName, percentChange.
-final fakeArtists = [
-  {'artistName': 'The Roots', 'percentChange': '+12.45%'},
-  {'artistName': 'Dua Lipa', 'percentChange': '-3.20%'},
-  {'artistName': 'Tame Impala', 'percentChange': '+8.90%'},
-  {'artistName': 'Billie Eilish', 'percentChange': '+15.33%'},
-  {'artistName': 'Kendrick Lamar', 'percentChange': '-1.55%'},
-  {'artistName': 'Phoebe Bridgers', 'percentChange': '+22.10%'},
-  {'artistName': 'BTS', 'percentChange': '+5.67%'},
-  {'artistName': 'Taylor Swift', 'percentChange': '+18.02%'},
-  {'artistName': 'Arctic Monkeys', 'percentChange': '-2.88%'},
-  {'artistName': 'SZA', 'percentChange': '+9.41%'},
-  {'artistName': 'Olivia Rodrigo', 'percentChange': '+11.20%'},
-  {'artistName': 'The Weeknd', 'percentChange': '-4.15%'},
-  {'artistName': 'Lana Del Rey', 'percentChange': '+6.78%'},
-  {'artistName': 'Drake', 'percentChange': '+14.90%'},
-  {'artistName': 'Florence + The Machine', 'percentChange': '-0.92%'},
-];
+  /// Users (tastemakers) derived from artists: name, avatarUrl, percentChange, score.
+  final List<Map<String, String>> fakeUsers;
 
-/// Fake works (tracks) for Community Works tab: artworkUrl, trackName, artistName, percentChange.
-final fakeWorks = List.generate(12, (index) {
-  final names = [
-    'First Light', 'Summer Jam', 'Midnight Drive', 'Ocean View',
-    'City Lights', 'Desert Wind', 'Rainy Day', 'Starlight',
-    'Horizon', 'Echoes', 'Silent Storm', 'Golden Hour',
-  ];
-  final artists = [
-    'Artist One', 'Artist Two', 'Artist Three', 'Artist Four',
-    'Artist Five', 'Artist Six', 'Artist Seven', 'Artist Eight',
-    'Artist Nine', 'Artist Ten', 'Artist Eleven', 'Artist Twelve',
-  ];
-  return {
-    'artworkUrl': 'https://via.placeholder.com/96x96.png?text=${index + 1}',
-    'trackName': names[index % names.length],
-    'artistName': artists[index % artists.length],
-    'percentChange': '${index.isEven ? '+' : '-'}${(3 + index * 1.5).toStringAsFixed(2)}%',
+  /// Artists for Community Artists tab: artistName, percentChange.
+  final List<Map<String, String>> fakeArtists;
+
+  /// Works (tracks) for Community Works tab: artworkUrl, trackName, artistName, percentChange.
+  final List<Map<String, String>> fakeWorks;
+
+  /// Track investments for feed, account, investment views.
+  final List<TrackInvestments> trackInvestmentsList;
+
+  /// Items with non-empty investments for the account page.
+  List<TrackInvestments> get myTrackInvestments =>
+      trackInvestmentsList
+          .where((ti) => ti.trackInvestments.isNotEmpty)
+          .take(5)
+          .toList();
+}
+
+Future<FakeDataBundle>? _bundleFuture;
+
+/// Loads all fake data from artists.json and tracks.json.
+/// Result is cached; subsequent calls return the same future.
+Future<FakeDataBundle> loadFakeDataBundle() async {
+  _bundleFuture ??= _loadFakeDataBundleImpl();
+  return _bundleFuture!;
+}
+
+Future<FakeDataBundle> _loadFakeDataBundleImpl() async {
+  final artistJson = await rootBundle.loadString('assets/fakedata/artists.json');
+  final trackJson = await rootBundle.loadString('assets/fakedata/tracks.json');
+  final artistList = _toArtistList(jsonDecode(artistJson));
+  final trackList = _toTrackList(jsonDecode(trackJson));
+
+  if (artistList.isEmpty || trackList.isEmpty) {
+    throw FormatException('artists.json or tracks.json must be a non-empty array.');
+  }
+
+  final artistById = <String, Map<String, dynamic>>{};
+  for (final a in artistList) {
+    if (a is Map<String, dynamic> && a['id'] is String) {
+      artistById[a['id'] as String] = a;
+    }
+  }
+
+  final uniqueProfileUrls = artistById.values
+      .map((a) => (a['profileUrl'] as String?) ?? '')
+      .where((u) => u.isNotEmpty)
+      .toSet()
+      .toList();
+  final imageFutures = uniqueProfileUrls.map(_spotifyOEmbedThumbnailUrl);
+  final images = await Future.wait(imageFutures);
+  final profileUrlToImage = {
+    for (var i = 0; i < uniqueProfileUrls.length; i++)
+      uniqueProfileUrls[i]: images[i],
   };
-});
+
+  // fakeUsers: first 10 artists as tastemakers
+  final fakeUsers = <Map<String, String>>[];
+  for (var i = 0; i < artistList.length && i < 10; i++) {
+    final a = artistList[i] as Map<String, dynamic>;
+    final name = (a['artistName'] as String?) ?? 'Artist $i';
+    final profileUrl = (a['profileUrl'] as String?) ?? '';
+    final avatarUrl = profileUrlToImage[profileUrl] ?? 'https://i.pravatar.cc/150?img=${i + 10}';
+    fakeUsers.add({
+      'name': name,
+      'avatarUrl': avatarUrl,
+      'percentChange': '${i.isEven ? '+' : '-'}${(5 + i * 2).toStringAsFixed(2)}%',
+      'score': (2.5 + 0.1 * i).toStringAsFixed(1),
+    });
+  }
+
+  // fakeArtists: all artists with percentChange
+  final fakeArtists = <Map<String, String>>[];
+  for (var i = 0; i < artistList.length; i++) {
+    final a = artistList[i] as Map<String, dynamic>;
+    fakeArtists.add({
+      'artistName': (a['artistName'] as String?) ?? 'Artist $i',
+      'percentChange': '${i.isEven ? '+' : '-'}${(3 + i * 1.5).toStringAsFixed(2)}%',
+    });
+  }
+
+  // fakeWorks: tracks with artist lookup
+  final fakeWorks = <Map<String, String>>[];
+  for (var i = 0; i < trackList.length; i++) {
+    final t = trackList[i] as Map<String, dynamic>;
+    final artistId = t['artistId'] as String? ?? '';
+    final artistMap = artistById[artistId];
+    final artistName = (artistMap?['artistName'] as String?) ?? 'Unknown';
+    final artworkUrl = (t['artworkUrl'] as String?)?.trim() ?? '';
+    fakeWorks.add({
+      'artworkUrl': artworkUrl.isEmpty ? 'https://via.placeholder.com/96x96.png?text=${i + 1}' : artworkUrl,
+      'trackName': (t['trackName'] as String?) ?? 'Track $i',
+      'artistName': artistName,
+      'percentChange': '${i.isEven ? '+' : '-'}${(3 + i * 1.5).toStringAsFixed(2)}%',
+    });
+  }
+
+  // trackInvestmentsList: full TrackInvestments from tracks + artists
+  final trackInvestmentsList = <TrackInvestments>[];
+  for (var i = 0; i < trackList.length; i++) {
+    final trackMap = trackList[i] as Map<String, dynamic>;
+    final artistId = trackMap['artistId'] as String? ?? '';
+    final artistMap = artistById[artistId];
+    final artistProfileUrl = (artistMap?['profileUrl'] as String?) ?? '';
+    final artistImageUrl = profileUrlToImage[artistProfileUrl] ?? '';
+
+    final track = Track(
+      id: (trackMap['id'] as String?)?.trim().isNotEmpty == true
+          ? trackMap['id'] as String
+          : 'track-$i',
+      artistId: artistId,
+      artworkUrl: (trackMap['artworkUrl'] as String?) ?? '',
+      artistName: (artistMap?['artistName'] as String?) ?? '',
+      trackName: (trackMap['trackName'] as String?) ?? '',
+      artistImageUrl: artistImageUrl,
+      youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
+      videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
+      popularity: 40 + (i % 30), // base for % growth vs Spotify current (0-100)
+    );
+
+    final hasInvestments = i % 3 != 2; // skip every 3rd for variety
+    trackInvestmentsList.add(TrackInvestments(
+      id: 'trackinv-${track.id}',
+      track: track,
+      userId: i % 2 == 0 ? 'user-1' : 'user-2',
+      trackInvestments: hasInvestments
+          ? [
+              TrackInvestment(
+                id: 'trackinv-${track.id}-1',
+                investmentAmount: 100.0 + i * 10,
+                investmentDate: DateTime.now().subtract(Duration(days: i % 7)),
+              ),
+            ]
+          : [],
+    ));
+  }
+
+  return FakeDataBundle(
+    fakeUsers: fakeUsers,
+    fakeArtists: fakeArtists,
+    fakeWorks: fakeWorks,
+    trackInvestmentsList: trackInvestmentsList,
+  );
+}
 
 List<ChartPoint> generatePoints() {
   return [
@@ -65,184 +172,11 @@ List<ChartPoint> generatePoints() {
   ];
 }
 
-final List<TrackInvestments> fakeTrackInvestmentsList = [
-  TrackInvestments(
-    id: 'trackinv-1',
-    track: Track(
-      id: 'track-1',
-      artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+1',
-      artistName: 'Artist One',
-      trackName: 'First Hit Song',
-    ),
-    userId: 'user-1',
-    trackInvestments: [
-      TrackInvestment(
-        id: 'trackinv1-1',
-        investmentAmount: 100.0,
-        investmentDate: DateTime.now().subtract(const Duration(days: 10)),
-      ),
-      TrackInvestment(
-        id: 'trackinv1-2',
-        investmentAmount: 250.0,
-        investmentDate: DateTime.now().subtract(const Duration(days: 5)),
-      ),
-    ],
-  ),
-  TrackInvestments(
-    id: 'trackinv-2',
-    track: Track(
-      id: 'track-2',
-      artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+2',
-      artistName: 'Artist Two',
-      trackName: 'Second Summer Jam',
-    ),
-    userId: 'user-1',
-    trackInvestments: [
-      TrackInvestment(
-        id: 'trackinv2-1',
-        investmentAmount: 50.0,
-        investmentDate: DateTime.now().subtract(const Duration(days: 7)),
-      ),
-      TrackInvestment(
-        id: 'trackinv2-2',
-        investmentAmount: 120.0,
-        investmentDate: DateTime.now().subtract(const Duration(days: 2)),
-      ),
-    ],
-  ),
-  TrackInvestments(
-    id: 'trackinv-3',
-    track: Track(
-      id: 'track-3',
-      artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+3',
-      artistName: 'Artist Three',
-      trackName: 'The Acoustic Ballad',
-    ),
-    userId: 'user-2',
-    trackInvestments: [
-      TrackInvestment(
-        id: 'trackinv3-1',
-        investmentAmount: 300.0,
-        investmentDate: DateTime.now().subtract(const Duration(days: 3)),
-      ),
-    ],
-  ),
-  TrackInvestments(
-    id: 'trackinv-4',
-    track: Track(
-      id: 'track-4',
-      artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+4',
-      artistName: 'Artist Four',
-      trackName: 'The Dance Party',
-    ),
-    userId: 'user-2',
-    trackInvestments: [],
-  ),
-  TrackInvestments(
-    id: 'trackinv-5',
-    track: Track(
-      id: 'track-5',
-      artworkUrl: 'https://via.placeholder.com/150x150.png?text=Track+5',
-      artistName: 'Artist Five',
-      trackName: 'The Hip Hop Hit',
-    ),
-    userId: 'user-2',
-    trackInvestments: [],
-  ),
-];
-
-/// Fake "my" track investments for the account page.
-/// Returns items with non-empty investments for demo.
-List<TrackInvestments> get myTrackInvestments =>
-    fakeTrackInvestmentsList
-        .where((ti) => ti.trackInvestments.isNotEmpty)
-        .take(5)
-        .toList();
-
 /// Loads all tracks from artists.json and tracks.json.
-/// Supports both single-object and array formats.
-/// Throws on asset/parse errors.
+/// Uses [loadFakeDataBundle] under the hood.
 Future<List<TrackInvestments>> loadAllTrackInvestments() async {
-  try {
-    final artistJson = await rootBundle.loadString(
-      'assets/fakedata/artists.json',
-    );
-    final trackJson = await rootBundle.loadString(
-      'assets/fakedata/tracks.json',
-    );
-
-    final artistDecoded = jsonDecode(artistJson);
-    final trackDecoded = jsonDecode(trackJson);
-
-    final artistList = _toArtistList(artistDecoded);
-    final trackList = _toTrackList(trackDecoded);
-
-    if (artistList.isEmpty || trackList.isEmpty) {
-      throw FormatException(
-        'artists.json or tracks.json must be a non-empty array.',
-      );
-    }
-
-    final artistById = <String, Map<String, dynamic>>{};
-    for (final a in artistList) {
-      if (a is Map<String, dynamic> && a['id'] is String) {
-        artistById[a['id'] as String] = a;
-      }
-    }
-
-    final uniqueProfileUrls = artistById.values
-        .map((a) => (a['profileUrl'] as String?) ?? '')
-        .where((u) => u.isNotEmpty)
-        .toSet()
-        .toList();
-    final imageFutures = uniqueProfileUrls.map(_spotifyOEmbedThumbnailUrl);
-    final images = await Future.wait(imageFutures);
-    final profileUrlToImage = {
-      for (var i = 0; i < uniqueProfileUrls.length; i++)
-        uniqueProfileUrls[i]: images[i],
-    };
-
-    final results = <TrackInvestments>[];
-    for (var i = 0; i < trackList.length; i++) {
-      final trackMap = trackList[i] as Map<String, dynamic>;
-      final artistId = trackMap['artistId'] as String? ?? '';
-      final artistMap = artistById[artistId];
-
-      final artistProfileUrl = (artistMap?['profileUrl'] as String?) ?? '';
-      final artistImageUrl = profileUrlToImage[artistProfileUrl] ?? '';
-
-      final track = Track(
-        id: (trackMap['id'] as String?)?.trim().isNotEmpty == true
-            ? trackMap['id'] as String
-            : 'track-$i',
-        artistId: artistId,
-        artworkUrl: (trackMap['artworkUrl'] as String?) ?? '',
-        artistName: (artistMap?['artistName'] as String?) ?? '',
-        trackName: (trackMap['trackName'] as String?) ?? '',
-        artistImageUrl: artistImageUrl,
-        youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
-        videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
-      );
-
-      results.add(TrackInvestments(
-        id: 'trackinv-${track.id}',
-        track: track,
-        userId: 'user-1',
-        trackInvestments: [
-          TrackInvestment(
-            id: 'trackinv-${track.id}-1',
-            investmentAmount: 100.0 + i * 10,
-            investmentDate: DateTime.now().subtract(Duration(days: i % 7)),
-          ),
-        ],
-      ));
-    }
-    return results;
-  } on FormatException catch (e) {
-    throw FormatException('Invalid fakedata JSON: ${e.message}');
-  } catch (e) {
-    throw StateError('loadAllTrackInvestments failed: $e');
-  }
+  final bundle = await loadFakeDataBundle();
+  return bundle.trackInvestmentsList;
 }
 
 /// Loads the featured track from artists.json and tracks.json.
@@ -286,6 +220,7 @@ Future<TrackInvestments> loadTrackInvestments() async {
       artistImageUrl: artistImageUrl,
       youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
       videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
+      popularity: 45,
     );
 
     return TrackInvestments(

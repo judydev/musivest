@@ -69,7 +69,7 @@ class InvestmentCard extends StatelessWidget {
                           top: -10,
                           right: -20,
                           child: Text(
-                            '+75.06%',
+                            '+75.05%',
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: const Color(0xFF0D9488),
                               fontWeight: FontWeight.bold,

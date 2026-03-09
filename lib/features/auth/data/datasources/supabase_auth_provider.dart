@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -5,12 +6,19 @@ import '../../domain/datasources/auth_provider_interface.dart';
 import '../../domain/entities/app_user.dart';
 
 /// Supabase implementation of [IAuthProvider].
+/// User profile (username, avatar_url, is_artist) is loaded from the [users] table.
 class SupabaseAuthProvider implements IAuthProvider {
   SupabaseAuthProvider({GoTrueClient? auth})
-      : _auth = auth ?? Supabase.instance.client.auth;
+      : _auth = auth ?? Supabase.instance.client.auth {
+    _auth.onAuthStateChange.listen(_onAuthStateChange);
+  }
 
   final GoTrueClient _auth;
   final SupabaseClient _client = Supabase.instance.client;
+
+  AppUser? _cachedAppUser;
+  final StreamController<AppUser?> _authStateController =
+      StreamController<AppUser?>.broadcast();
 
   @override
   Future<bool> emailExists(String email) async {
@@ -41,17 +49,17 @@ class SupabaseAuthProvider implements IAuthProvider {
     if (user == null) {
       throw AuthException('Verification failed: no user returned');
     }
-    if (username != null && username.trim().isNotEmpty) {
-      await _client.from('users').upsert(
-        {
-          'id': user.id,
-          'email': email,
-          'username': username.trim(),
-        },
-        onConflict: 'id',
-      );
-    }
-    return _toAppUser(user);
+    await _client.from('users').upsert(
+      {
+        'id': user.id,
+        if (username != null && username.trim().isNotEmpty) 'username': username.trim(),
+      },
+      onConflict: 'id',
+    );
+    final appUser = await _fetchAppUser(user);
+    _cachedAppUser = appUser;
+    _authStateController.add(appUser);
+    return appUser;
   }
 
   @override
@@ -61,27 +69,53 @@ class SupabaseAuthProvider implements IAuthProvider {
     if (user == null) {
       throw AuthException('Anonymous sign-in failed: no user returned');
     }
-    return _toAppUser(user);
+    await _client.from('users').upsert(
+      {'id': user.id},
+      onConflict: 'id',
+    );
+    return _fetchAppUser(user);
   }
 
   @override
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    _cachedAppUser = null;
+    await _auth.signOut();
+  }
 
   @override
   AppUser? get currentUser {
     final user = _auth.currentUser;
-    return user == null ? null : _toAppUser(user);
+    if (user == null) return null;
+    if (_cachedAppUser?.id == user.id) return _cachedAppUser;
+    return AppUser(id: user.id, username: null, avatarUrl: null, isArtist: false);
   }
 
   @override
-  Stream<AppUser?> get authStateChanges =>
-      _auth.onAuthStateChange.map((data) {
-        final user = data.session?.user;
-        return user == null ? null : _toAppUser(user);
-      });
+  Stream<AppUser?> get authStateChanges => _authStateController.stream;
 
-  static AppUser _toAppUser(User user) => AppUser(
-        id: user.id,
-        email: user.email ?? '',
-      );
+  Future<void> _onAuthStateChange(AuthState data) async {
+    final user = data.session?.user;
+    if (user == null) {
+      _cachedAppUser = null;
+      _authStateController.add(null);
+      return;
+    }
+    final appUser = await _fetchAppUser(user);
+    _cachedAppUser = appUser;
+    _authStateController.add(appUser);
+  }
+
+  Future<AppUser> _fetchAppUser(User user) async {
+    final row = await _client
+        .from('users')
+        .select('username, avatar_url, is_artist')
+        .eq('id', user.id)
+        .maybeSingle();
+    return AppUser(
+      id: user.id,
+      username: row?['username'] as String?,
+      avatarUrl: row?['avatar_url'] as String?,
+      isArtist: row?['is_artist'] as bool? ?? false,
+    );
+  }
 }

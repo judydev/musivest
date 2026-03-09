@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:musivest/core/widgets/search_button.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/user_profile_bottom_sheet_view.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
@@ -7,7 +6,6 @@ import 'package:musivest/features/auth/domain/entities/app_user.dart';
 // import 'package:musivest/features/feed/data/chart_entry_mapper.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
-import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 
 // final _chartsRepository = ChartsRepository();
 
@@ -16,84 +14,92 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          SearchButton(onSearch: () {}),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 8),
-            child: SizedBox(
-              height: 88,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  const ProfileAvatar(size: AvatarSize.medium),
-                  const SizedBox(width: 12),
-                  ...List.generate(8, (index) {
-                    final u = fakeUsers[index];
-                    final name = u['name']!;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: _ProfileChip(
-                        label: name,
-                        avatarUrl: u['avatarUrl'],
-                        isYou: false,
-                        onTap: () {
-                          showModalBottomSheet<void>(
-                            context: context,
-                            isScrollControlled: true,
-                            // useSafeArea: true,
-                            builder: (context) => DraggableScrollableSheet(
-                              initialChildSize: 1,
-                              minChildSize: 0.5,
-                              maxChildSize: 1,
-                              expand: false,
-                              builder: (context, scrollController) =>
-                                  UserProfileBottomSheetView(
-                                user: AppUser(id: 'user-$index', username: name),
+    return FutureBuilder<FakeDataBundle>(
+      future: loadFakeDataBundle(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: LinearProgressIndicator()),
+          );
+        }
+        final bundle = snapshot.data;
+        if (bundle == null) {
+          return Scaffold(
+            body: Center(
+              child: Text('Failed to load data: ${snapshot.error}'),
+            ),
+          );
+        }
+        final users = bundle.fakeUsers;
+        final items = bundle.trackInvestmentsList;
+        return Scaffold(
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 8),
+                  child: SizedBox(
+                    height: 88,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      children: [
+                        const ProfileAvatar(size: AvatarSize.medium),
+                        const SizedBox(width: 12),
+                        ...List.generate(
+                          users.length < 8 ? users.length : 8,
+                          (index) {
+                            final u = users[index];
+                            final name = u['name']!;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: _ProfileChip(
+                                label: name,
+                                avatarUrl: u['avatarUrl'],
+                                isYou: false,
+                                onTap: () {
+                                  showModalBottomSheet<void>(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    builder: (context) => DraggableScrollableSheet(
+                                      initialChildSize: 1,
+                                      minChildSize: 0.5,
+                                      maxChildSize: 1,
+                                      expand: false,
+                                      builder: (context, scrollController) =>
+                                          UserProfileBottomSheetView(
+                                        user: AppUser(id: 'user-$index', username: name),
+                                        bundle: bundle,
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
-                            ),
-                          );
-                        },
-                      ),
-                    );
-                  }),
-                ],
-              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: FeedCard(trackInvestments: items[index]),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
-          // _TrendingSection(repository: _chartsRepository),
-          Expanded(
-            child: FutureBuilder<List<TrackInvestments>>(
-              future: loadAllTrackInvestments(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: LinearProgressIndicator());
-                }
-                final items = snapshot.hasData && snapshot.data!.isNotEmpty
-                    ? snapshot.data!
-                    : fakeTrackInvestmentsList;
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: FeedCard(trackInvestments: items[index]),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

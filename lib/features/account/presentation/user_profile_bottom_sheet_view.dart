@@ -8,11 +8,34 @@ import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 
 class UserProfileBottomSheetView extends StatelessWidget {
+  const UserProfileBottomSheetView({
+    super.key,
+    required this.user,
+    this.bundle,
+  });
+
   final AppUser user;
-  const UserProfileBottomSheetView({super.key, required this.user});
+  final FakeDataBundle? bundle;
 
   @override
   Widget build(BuildContext context) {
+    if (bundle == null) {
+      return FutureBuilder<FakeDataBundle>(
+        future: loadFakeDataBundle(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+          return UserProfileBottomSheetView(
+            user: user,
+            bundle: snapshot.data,
+          );
+        },
+      );
+    }
+
     const tabLength = 3;
 
     const tabBar = TabBar(
@@ -26,8 +49,8 @@ class UserProfileBottomSheetView extends StatelessWidget {
     final tabBarView = TabBarView(
       children: [
         const _InvestmentsTabContent(),
-        _InvestmentActivityTabContent(user: user),
-        const _PersonalFeedTabContent(),
+        _InvestmentActivityTabContent(user: user, bundle: bundle),
+        _PersonalFeedTabContent(bundle: bundle),
       ],
     );
 
@@ -102,7 +125,7 @@ class _InvestmentsTabContent extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '+75.06%',
+                '+75.01%',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: const Color(0xFF0D9488),
                   fontWeight: FontWeight.bold,
@@ -131,16 +154,20 @@ class _InvestmentsTabContent extends StatelessWidget {
 
 /// Grid tab showing investment activities of the current user, using FeedCard.
 class _InvestmentActivityTabContent extends StatelessWidget {
-  const _InvestmentActivityTabContent({required this.user});
+  const _InvestmentActivityTabContent({required this.user, this.bundle});
 
   final AppUser user;
+  final FakeDataBundle? bundle;
 
   @override
   Widget build(BuildContext context) {
-    final trackInvestments = fakeTrackInvestmentsList
+    if (bundle == null) {
+      return const SizedBox.shrink();
+    }
+    final trackInvestments = bundle!.trackInvestmentsList
         .where((ti) => ti.userId == user.id && ti.trackInvestments.isNotEmpty)
         .toList();
-    final items = trackInvestments.isEmpty ? myTrackInvestments : trackInvestments;
+    final items = trackInvestments.isEmpty ? bundle!.myTrackInvestments : trackInvestments;
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -157,12 +184,16 @@ class _InvestmentActivityTabContent extends StatelessWidget {
 
 /// Feed tab showing works in descending order as cards.
 class _PersonalFeedTabContent extends StatelessWidget {
-  const _PersonalFeedTabContent();
+  const _PersonalFeedTabContent({this.bundle});
+
+  final FakeDataBundle? bundle;
 
   @override
   Widget build(BuildContext context) {
-    // Simple descending order by list index: newest first.
-    final worksDescending = fakeTrackInvestmentsList.reversed.toList();
+    if (bundle == null) {
+      return const SizedBox.shrink();
+    }
+    final worksDescending = bundle!.trackInvestmentsList.reversed.toList();
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
+import 'package:musivest/features/charts/domain/services/chart_service.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/invest_button.dart';
 import 'package:video_player/video_player.dart';
+
+final _chartService = ChartService();
 
 class FeedCard extends StatelessWidget {
   const FeedCard({super.key, required this.trackInvestments});
@@ -15,9 +18,7 @@ class FeedCard extends StatelessWidget {
     final theme = Theme.of(context);
     final track = trackInvestments.track;
 
-    // Very simple mock stats for now.
     final investments = trackInvestments.trackInvestments.length * 10 + 5;
-    const percentChange = '+75.06%';
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -72,12 +73,23 @@ class FeedCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _FeedStat(label: 'Investments', value: '$investments'),
-                Text(
-                  percentChange,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF0D9488),
-                    fontWeight: FontWeight.bold,
-                  ),
+                FutureBuilder<String>(
+                  future: _chartService.getPercentChange(trackInvestments),
+                  builder: (context, snapshot) {
+                    final percentChange = snapshot.data ?? '—';
+                    final isPositive = percentChange.startsWith('+');
+                    return Text(
+                      percentChange,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: percentChange == '—'
+                            ? theme.colorScheme.onSurfaceVariant
+                            : (isPositive
+                                ? const Color(0xFF0D9488)
+                                : Colors.red),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

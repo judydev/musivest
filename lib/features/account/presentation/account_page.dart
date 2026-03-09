@@ -20,7 +20,7 @@ class AccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAnonymous = (user.email ?? '').isEmpty;
+    final isAnonymous = user.username == null || (user.username?.isEmpty ?? true);
     return isAnonymous
         ? _AnonymousAccountPrompt(authRepository: authRepository)
         : _SignedInAccountView(
@@ -110,43 +110,55 @@ class _SignedInAccountView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('My Account'),
-        actions: [
-          IconButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AccountSettingsPage(
-                  authRepository: authRepository,
+    return FutureBuilder<FakeDataBundle>(
+      future: loadFakeDataBundle(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('My Account')),
+            body: const Center(child: LinearProgressIndicator()),
+          );
+        }
+        final bundle = snapshot.data;
+        final items = bundle?.myTrackInvestments ?? [];
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('My Account'),
+            actions: [
+              IconButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => AccountSettingsPage(
+                      authRepository: authRepository,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.settings),
+              ),
+            ],
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProfileHeader(user: user),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: FeedCard(
+                        trackInvestments: items[index],
+                      ),
+                    );
+                  },
                 ),
               ),
-            ),
-            icon: const Icon(Icons.settings),
+            ],
           ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ProfileHeader(user: user),
-          // personal feed
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: myTrackInvestments.length,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: FeedCard(
-                    trackInvestments: myTrackInvestments[index],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

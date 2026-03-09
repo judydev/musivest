@@ -9,22 +9,52 @@ import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 import 'package:musivest/features/investment/presentation/track_artwork.dart';
 
-class InvestmentMainPage extends StatefulWidget {
+class InvestmentMainPage extends StatelessWidget {
   const InvestmentMainPage({super.key});
 
   @override
-  State<InvestmentMainPage> createState() => _InvestmentMainPageState();
+  Widget build(BuildContext context) {
+    return FutureBuilder<FakeDataBundle>(
+      future: loadFakeDataBundle(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Scaffold(
+            body: Center(child: LinearProgressIndicator()),
+          );
+        }
+        final bundle = snapshot.data;
+        if (bundle == null || bundle.trackInvestmentsList.isEmpty) {
+          return Scaffold(
+            body: Center(
+              child: Text('Failed to load data: ${snapshot.error}'),
+            ),
+          );
+        }
+        return _InvestmentMainPageContent(bundle: bundle);
+      },
+    );
+  }
 }
 
-class _InvestmentMainPageState extends State<InvestmentMainPage> with SingleTickerProviderStateMixin {
+class _InvestmentMainPageContent extends StatefulWidget {
+  const _InvestmentMainPageContent({required this.bundle});
+
+  final FakeDataBundle bundle;
+
+  @override
+  State<_InvestmentMainPageContent> createState() => _InvestmentMainPageContentState();
+}
+
+class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
+    with SingleTickerProviderStateMixin {
   late final TabController _tabController;
-  TrackInvestments? _selectedTrackForDetail;
+  late TrackInvestments _selectedTrackForDetail;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
-    _selectedTrackForDetail = fakeTrackInvestmentsList.first;
+    _selectedTrackForDetail = widget.bundle.trackInvestmentsList.first;
   }
 
   @override
@@ -42,6 +72,7 @@ class _InvestmentMainPageState extends State<InvestmentMainPage> with SingleTick
 
   @override
   Widget build(BuildContext context) {
+    final list = widget.bundle.trackInvestmentsList;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Investment'),
@@ -113,7 +144,7 @@ class _InvestmentMainPageState extends State<InvestmentMainPage> with SingleTick
                         top: walletTop,
                         child: const WalletBadge(
                           amount: r'$1.1k',
-                          percentChange: '+75.06%',
+                          percentChange: '+75.08%',
                         ),
                       ),
                     ],
@@ -134,12 +165,12 @@ class _InvestmentMainPageState extends State<InvestmentMainPage> with SingleTick
                 controller: _tabController,
                 children: [
                   _TrackListTab(
-                    trackInvestmentsList: fakeTrackInvestmentsList,
+                    trackInvestmentsList: list,
                     onTrackTap: _onTrackTap,
                   ),
                   _MyAnalyticsTab(points: generatePoints()),
                   _TrackViewTab(
-                    trackInvestments: _selectedTrackForDetail ?? fakeTrackInvestmentsList.first,
+                    trackInvestments: _selectedTrackForDetail,
                   ),
                 ],
               ),
@@ -149,17 +180,6 @@ class _InvestmentMainPageState extends State<InvestmentMainPage> with SingleTick
       ),
     );
   }
-}
-
-List<ChartPoint> generatePoints() {
-  return [
-    ChartPoint(date: DateTime.now(), amount: 100),
-    ChartPoint(date: DateTime.now().add(const Duration(days: 1)), amount: 400),
-    ChartPoint(date: DateTime.now().add(const Duration(days: 2)), amount: 200),
-    ChartPoint(date: DateTime.now().add(const Duration(days: 3)), amount: 400),
-    ChartPoint(date: DateTime.now().add(const Duration(days: 4)), amount: 500),
-    ChartPoint(date: DateTime.now().add(const Duration(days: 5)), amount: 100),
-  ];
 }
 
 class _TrackListTab extends StatelessWidget {
@@ -242,7 +262,7 @@ class _TrackListCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          InvestmentAmount(amount: r'$1.1k', percentChange: '+75.06%'),
+                          InvestmentAmount(amount: r'$1.1k', percentChange: '+75.07%'),
                           ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.medium),
                         ],
                       ),
@@ -363,7 +383,7 @@ class _TrackViewTab extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 10),
                     child: InvestmentAmount(
                       amount: amountStr,
-                      percentChange: '+75.06%',
+                      percentChange: '+75.09%',
                     ),
                   ),
                 ],

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:musivest/features/account/presentation/account_page.dart';
 import 'package:musivest/features/feed/presentation/home_page.dart';
-import 'package:musivest/features/investment/presentation/community_view.dart';
+import 'package:musivest/features/investment/presentation/community_page.dart';
 import 'package:musivest/features/investment/presentation/investment_main_page.dart';
 import 'core/config/supabase_config.dart';
 import 'features/auth/data/datasources/supabase_auth_provider.dart';
@@ -77,7 +77,7 @@ class _MainScreenState extends State<MainScreen> {
       case 1:
         return const InvestmentMainPage();
       case 2:
-        return const CommunityView();
+        return const CommunityPage();
       case 3:
         return const Center(child: Text('Studio'));
       case 4:
