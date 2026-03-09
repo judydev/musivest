@@ -1,3 +1,5 @@
+import 'package:musivest/features/auth/domain/entities/app_user.dart';
+
 import '../../domain/entities/user_follow.dart';
 import '../../domain/repositories/follow_repository_interface.dart';
 import '../datasources/supabase_follow_datasource.dart';
@@ -34,5 +36,11 @@ class FollowRepository implements IFollowRepository {
   Future<List<UserFollow>> getFollowers(String userId,
       {int limit = 50, int offset = 0}) async {
     return _datasource.getFollowers(userId, limit: limit, offset: offset);
+  }
+
+  @override
+  Future<List<AppUser>> getMutualConnections(
+      {int limit = 10, int offset = 0}) async {
+    return _datasource.getMutualConnections(limit: limit, offset: offset);
   }
 }

@@ -2,35 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/user_profile_bottom_sheet_view.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
-// import 'package:musivest/features/charts/data/repositories/charts_repository.dart';
-// import 'package:musivest/features/feed/data/chart_entry_mapper.dart';
+import 'package:musivest/features/community/data/repositories/follow_repository.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
-
-// final _chartsRepository = ChartsRepository();
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
+  Future<(FakeDataBundle, List<AppUser>)> _loadHomeData() async {
+    final results = await Future.wait([
+      loadFakeDataBundle(),
+      FollowRepository().getMutualConnections(),
+    ]);
+    return (results[0] as FakeDataBundle, results[1] as List<AppUser>);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<FakeDataBundle>(
-      future: loadFakeDataBundle(),
+    return FutureBuilder<(FakeDataBundle, List<AppUser>)>(
+      future: _loadHomeData(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: LinearProgressIndicator()),
           );
         }
-        final bundle = snapshot.data;
-        if (bundle == null) {
+        final data = snapshot.data;
+        if (data == null) {
           return Scaffold(
             body: Center(
               child: Text('Failed to load data: ${snapshot.error}'),
             ),
           );
         }
-        final users = bundle.fakeUsers;
+        final bundle = data.$1;
+        final mutualConnections = data.$2;
         final items = bundle.trackInvestmentsList;
         return Scaffold(
           body: SafeArea(
@@ -48,28 +54,29 @@ class HomePage extends StatelessWidget {
                         const ProfileAvatar(size: AvatarSize.medium),
                         const SizedBox(width: 12),
                         ...List.generate(
-                          users.length < 8 ? users.length : 8,
+                          mutualConnections.length,
                           (index) {
-                            final u = users[index];
-                            final name = u['name']!;
+                            final user = mutualConnections[index];
+                            final label = user.username ?? 'User';
                             return Padding(
                               padding: const EdgeInsets.only(right: 12),
                               child: _ProfileChip(
-                                label: name,
-                                avatarUrl: u['avatarUrl'],
+                                label: label,
+                                avatarUrl: user.avatarUrl,
                                 isYou: false,
                                 onTap: () {
                                   showModalBottomSheet<void>(
                                     context: context,
                                     isScrollControlled: true,
-                                    builder: (context) => DraggableScrollableSheet(
+                                    builder: (context) =>
+                                        DraggableScrollableSheet(
                                       initialChildSize: 1,
                                       minChildSize: 0.5,
                                       maxChildSize: 1,
                                       expand: false,
                                       builder: (context, scrollController) =>
                                           UserProfileBottomSheetView(
-                                        user: AppUser(id: 'user-$index', username: name),
+                                        user: user,
                                         bundle: bundle,
                                       ),
                                     ),

@@ -1,3 +1,4 @@
+import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../domain/entities/user_follow.dart';
@@ -87,6 +88,25 @@ class SupabaseFollowDatasource {
 
     return (response as List)
         .map((e) => UserFollow.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Returns mutual connections: users currentUserId follows who also follow currentUserId.
+  Future<List<AppUser>> getMutualConnections({int limit = 10, int offset = 0}) async {
+    final currentUserId = _currentUserId;
+    if (currentUserId == null) return [];
+
+    final response = await _client.rpc(
+      'get_mutual_connections',
+      params: {
+        'p_user_id': currentUserId,
+        'p_limit': limit,
+        'p_offset': offset,
+      },
+    );
+
+    return (response as List)
+        .map((e) => AppUser.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 }

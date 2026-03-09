@@ -1,3 +1,5 @@
+import 'package:musivest/features/auth/domain/entities/app_user.dart';
+
 import '../entities/user_follow.dart';
 
 /// Repository for follow/unfollow operations.
@@ -12,8 +14,11 @@ abstract interface class IFollowRepository {
   Future<bool> isFollowing(String userId);
 
   /// Returns follow relationships where current user is the follower.
-  Future<List<UserFollow>> getFollowing({int limit = 50, int offset = 0});
+  Future<List<UserFollow>> getFollowing({int limit = 10, int offset = 0});
 
   /// Returns follow relationships where [userId] is being followed.
-  Future<List<UserFollow>> getFollowers(String userId, {int limit = 50, int offset = 0});
+  Future<List<UserFollow>> getFollowers(String userId, {int limit = 10, int offset = 0});
+
+  /// Returns a list of mutual connections of the current user
+  Future<List<AppUser>> getMutualConnections({int limit = 10, int offset = 0});
 }

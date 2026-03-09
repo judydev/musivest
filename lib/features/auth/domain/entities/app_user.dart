@@ -11,4 +11,13 @@ class AppUser {
   final String? username;
   final String? avatarUrl;
   final bool isArtist;
+
+  factory AppUser.fromJson(Map<String, dynamic> json) {
+    return AppUser(
+      id: json['id'] as String,
+      username: json['username'] as String?,
+      avatarUrl: json['avatar_url'] as String?,
+      isArtist: json['is_artist'] as bool? ?? false,
+    );
+  }
 }
