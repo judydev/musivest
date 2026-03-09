@@ -73,15 +73,18 @@ class FeedCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _FeedStat(label: 'Investments', value: '$investments'),
-                FutureBuilder<String>(
-                  future: _chartService.getPercentChange(trackInvestments),
+                FutureBuilder<double>(
+                  future: _chartService.getPercentChange(),
                   builder: (context, snapshot) {
-                    final percentChange = snapshot.data ?? '—';
-                    final isPositive = percentChange.startsWith('+');
+                    final data = snapshot.data;
+                    final value = data == null
+                        ? '—'
+                        : '${data >= 0 ? '+' : ''}${data.toStringAsFixed(2)}%';
+                    final isPositive = data != null && data >= 0;
                     return Text(
-                      percentChange,
+                      value,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: percentChange == '—'
+                        color: data == null
                             ? theme.colorScheme.onSurfaceVariant
                             : (isPositive
                                 ? const Color(0xFF0D9488)
