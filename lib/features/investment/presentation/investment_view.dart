@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/dropdown.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
-import 'package:musivest/features/account/presentation/wallet_badge.dart';
+import 'package:musivest/features/account/presentation/wallet_value.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/investment_amount.dart';
@@ -139,8 +139,8 @@ class _InvestmentViewContentState extends State<_InvestmentViewContent>
                       Positioned(
                         left: walletLeft,
                         top: walletTop,
-                        child: const WalletBadge(
-                          amount: r'$1.1k',
+                        child: const WalletValue(
+                          amount: r'$1.5k',
                           percentChange: '+75.10%',
                         ),
                       ),
@@ -259,7 +259,7 @@ class _TrackListCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          InvestmentAmount(amount: r'$1.1k', percentChange: '+75.11%'),
+                          InvestmentAmount(amount: r'$1.4k', percentChange: '+75.11%'),
                           ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.medium),
                         ],
                       ),

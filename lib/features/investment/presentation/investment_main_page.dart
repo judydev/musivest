@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:musivest/core/widgets/dropdown.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
-import 'package:musivest/features/account/presentation/wallet_badge.dart';
+import 'package:musivest/features/account/presentation/wallet_value.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/investment_amount.dart';
@@ -48,13 +47,11 @@ class _InvestmentMainPageContent extends StatefulWidget {
 class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
-  late TrackInvestments _selectedTrackForDetail;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    _selectedTrackForDetail = widget.bundle.trackInvestmentsList.first;
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -63,11 +60,12 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
     super.dispose();
   }
 
-  void _onTrackTap(TrackInvestments trackInvestments) {
-    setState(() {
-      _selectedTrackForDetail = trackInvestments;
-    });
-    _tabController.animateTo(2);
+  void _onTrackTap(BuildContext context, TrackInvestments trackInvestments) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => TrackViewPage(trackInvestments: trackInvestments),
+      ),
+    );
   }
 
   @override
@@ -81,13 +79,13 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
           tabs: const [
             Tab(text: 'Track List'),
             Tab(text: 'My Analytics'),
-            Tab(text: 'Track View'),
           ],
         ),
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             SizedBox(
               height: 240,
@@ -97,7 +95,6 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
                   const horizontalPadding = 16.0;
                   const stackHeight = 240.0;
 
-                  final width = constraints.maxWidth;
                   final avatarSize = AvatarSize.large;
                   final avatarDiameter = avatarSize.radius * 2; // 192
                   const gapAfterAvatar = 12.0;
@@ -105,27 +102,17 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
                   // Content zone for badges: from (padding + avatar + gap) to (width - padding)
                   final badgeZoneStart =
                       horizontalPadding + avatarDiameter + gapAfterAvatar;
-                  final badgeZoneEnd = width - horizontalPadding;
-                  final badgeZoneWidth = badgeZoneEnd - badgeZoneStart;
 
                   // Three badges distributed evenly (by center)
                   const scoreBadgeSize = 72.0;
-                  const walletBadgeWidth = 100.0; // approximate pill width
-                  // const rankBadgeSize = 96.0; // diameter
 
-                  final segmentWidth = badgeZoneWidth / 3;
                   final scoreLeft =
                       badgeZoneStart - scoreBadgeSize;
-                  final walletLeft =
-                      badgeZoneStart + segmentWidth * 1.5 - walletBadgeWidth;
-                  // final rankLeft =
-                  //     badgeZoneStart + segmentWidth * 2.5 - rankBadgeSize / 2;
 
                   // Vertical: avatar centered; badges in top / middle / lower third
                   final avatarTop =
                       (stackHeight - avatarDiameter) / 2;
                   const scoreTop = 20.0;
-                  const walletTop = 80.0;
 
                   return Stack(
                     clipBehavior: Clip.none,
@@ -139,25 +126,9 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
                         top: scoreTop,
                         child: const ScoreBadge(score: '2.7'),
                       ),
-                      Positioned(
-                        left: walletLeft,
-                        top: walletTop,
-                        child: const WalletBadge(
-                          amount: r'$1.1k',
-                          percentChange: '+75.08%',
-                        ),
-                      ),
                     ],
                   );
                 },
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Dropdown(
-                items: const ['weekly', 'monthly', 'quarterly'],
-                onChanged: (value) {},
-                value: 'monthly',
               ),
             ),
             Expanded(
@@ -169,9 +140,6 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
                     onTrackTap: _onTrackTap,
                   ),
                   _MyAnalyticsTab(points: generatePoints()),
-                  _TrackViewTab(
-                    trackInvestments: _selectedTrackForDetail,
-                  ),
                 ],
               ),
             ),
@@ -189,7 +157,7 @@ class _TrackListTab extends StatelessWidget {
   });
 
   final List<TrackInvestments> trackInvestmentsList;
-  final ValueChanged<TrackInvestments> onTrackTap;
+  final void Function(BuildContext context, TrackInvestments trackInvestments) onTrackTap;
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +166,7 @@ class _TrackListTab extends StatelessWidget {
       itemBuilder: (context, index) {
         return _TrackListCard(
           trackInvestments: trackInvestmentsList[index],
-          onTap: () => onTrackTap(trackInvestmentsList[index]),
+          onTap: () => onTrackTap(context, trackInvestmentsList[index]),
         );
       },
     );
@@ -262,7 +230,7 @@ class _TrackListCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          InvestmentAmount(amount: r'$1.1k', percentChange: '+75.07%'),
+                          InvestmentAmount(amount: r'$1.3k', percentChange: '+75.07%'),
                           ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.medium),
                         ],
                       ),
@@ -320,12 +288,22 @@ class _MyAnalyticsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(child: LineChart(points: points));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SizedBox(height: 10),
+        const WalletValue(
+          amount: r'$22.61',
+          percentChange: '+75.08%',
+        ),
+        LineChart(points: points),
+      ],
+    );
   }
 }
 
-class _TrackViewTab extends StatelessWidget {
-  const _TrackViewTab({required this.trackInvestments});
+class TrackViewPage extends StatelessWidget {
+  const TrackViewPage({super.key, required this.trackInvestments});
 
   final TrackInvestments trackInvestments;
 
@@ -346,61 +324,69 @@ class _TrackViewTab extends StatelessWidget {
     }
     final amountStr = formatAmount(totalAmount);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(track.trackName),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TrackArtwork(
-              imageUrl: track.artworkUrl,
-              size: TrackArtworkSize.large,
+            Row(
+              children: [
+                TrackArtwork(
+                  imageUrl: track.artworkUrl,
+                  size: TrackArtworkSize.large,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    mainAxisSize: MainAxisSize.max,
+                    children: [
+                      ScoreBadge(score: '5.2', badgeSize: ScoreBadgeSize.medium),
+                      Text(
+                        track.trackName,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        track.artistName,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: InvestmentAmount(
+                          amount: amountStr,
+                          percentChange: '+75.09%',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 16),
+            const SizedBox(height: 24),
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  ScoreBadge(score: '5.2', badgeSize: ScoreBadgeSize.medium),
-                  Text(
-                    track.trackName,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    track.artistName,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: InvestmentAmount(
-                      amount: amountStr,
-                      percentChange: '+75.09%',
-                    ),
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, constraints) => LineChart(
+                  points: generatePoints(),
+                  height: constraints.maxHeight,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 24),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) => LineChart(
-              points: generatePoints(),
-              height: constraints.maxHeight,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

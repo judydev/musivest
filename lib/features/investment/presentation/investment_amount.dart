@@ -7,7 +7,7 @@ class InvestmentAmount extends StatelessWidget {
 
   const InvestmentAmount({
     super.key,
-    this.amount = r'$1.1k',
+    this.amount = r'$1.2k',
     this.percentChange = '+75.04%',
   });
 
