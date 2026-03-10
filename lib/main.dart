@@ -79,8 +79,6 @@ class _MainScreenState extends State<MainScreen> {
       case 2:
         return const CommunityPage();
       case 3:
-        return const Center(child: Text('Studio'));
-      case 4:
         return _isLoggedIn
             ? AccountPage(
                 user: _currentUser!,
@@ -113,10 +111,6 @@ class _MainScreenState extends State<MainScreen> {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.leaderboard),
-            label: '',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.tune),
             label: '',
           ),
           BottomNavigationBarItem(
