@@ -491,7 +491,6 @@ class _ArtistsTab extends StatelessWidget {
                               username: artistName,
                               isArtist: true,
                             ),
-                            bundle: bundle,
                           ),
                         ),
                       );
@@ -670,7 +669,6 @@ class _TastemakersTabState extends State<_TastemakersTab> {
                                 builder: (context, scrollController) =>
                                     UserProfileBottomSheetView(
                                   user: user,
-                                  bundle: widget.bundle,
                                 ),
                               ),
                             );

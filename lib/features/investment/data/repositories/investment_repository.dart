@@ -15,6 +15,19 @@ class InvestmentRepository {
   /// Merges with track metadata from assets for display.
   Future<List<TrackInvestments>> getUserTrackInvestments() async {
     final records = await _datasource.getUserInvestments();
+    return _buildTrackInvestmentsFromRecords(records);
+  }
+
+  /// Fetches investments for a specific user, grouped by track.
+  /// Merges with track metadata from assets for display.
+  Future<List<TrackInvestments>> getTrackInvestmentsByUserId(String userId) async {
+    final records = await _datasource.getInvestmentsByUserId(userId);
+    return _buildTrackInvestmentsFromRecords(records);
+  }
+
+  Future<List<TrackInvestments>> _buildTrackInvestmentsFromRecords(
+    List<UserInvestmentRecord> records,
+  ) async {
     if (records.isEmpty) return [];
 
     final trackMetadata = await TrackMetadataDatasource.loadTrackMetadata();

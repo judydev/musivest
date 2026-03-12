@@ -49,6 +49,12 @@ class SupabaseInvestmentDatasource {
   Future<List<UserInvestmentRecord>> getUserInvestments() async {
     final userId = _currentUserId;
     if (userId == null) return [];
+    return getInvestmentsByUserId(userId);
+  }
+
+  /// Fetches all investment records for a specific user.
+  Future<List<UserInvestmentRecord>> getInvestmentsByUserId(String userId) async {
+    if (userId.isEmpty) return [];
 
     final response = await _client
         .from(_table)

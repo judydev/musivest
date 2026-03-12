@@ -132,7 +132,6 @@ class _HomePageState extends State<HomePage> {
                                       builder: (context, scrollController) =>
                                           UserProfileBottomSheetView(
                                         user: user,
-                                        bundle: bundle,
                                       ),
                                     ),
                                   );

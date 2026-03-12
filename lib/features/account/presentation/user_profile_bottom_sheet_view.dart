@@ -3,37 +3,19 @@ import 'package:musivest/features/account/presentation/profile_header.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/community/presentation/follow_button.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
-import 'package:musivest/features/investment/data/fakedata.dart';
+import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
+import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 
 class UserProfileBottomSheetView extends StatelessWidget {
   const UserProfileBottomSheetView({
     super.key,
     required this.user,
-    this.bundle,
   });
 
   final AppUser user;
-  final FakeDataBundle? bundle;
 
   @override
   Widget build(BuildContext context) {
-    if (bundle == null) {
-      return FutureBuilder<FakeDataBundle>(
-        future: loadFakeDataBundle(),
-        builder: (context, snapshot) {
-          if (!snapshot.hasData) {
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
-          return UserProfileBottomSheetView(
-            user: user,
-            bundle: snapshot.data,
-          );
-        },
-      );
-    }
-
     return Scaffold(
       appBar: AppBar(
         leading: null,
@@ -51,7 +33,7 @@ class UserProfileBottomSheetView extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: _InvestmentActivityTabContent(user: user, bundle: bundle),
+              child: _InvestmentActivityTabContent(user: user),
             ),
           ),
         ],
@@ -62,28 +44,48 @@ class UserProfileBottomSheetView extends StatelessWidget {
 
 /// Investment feed history: list of investment activities using FeedCard.
 class _InvestmentActivityTabContent extends StatelessWidget {
-  const _InvestmentActivityTabContent({required this.user, this.bundle});
+  const _InvestmentActivityTabContent({required this.user});
 
   final AppUser user;
-  final FakeDataBundle? bundle;
 
   @override
   Widget build(BuildContext context) {
-    if (bundle == null) {
-      return const SizedBox.shrink();
-    }
-    final trackInvestments = bundle!.trackInvestmentsList
-        .where((ti) => ti.userId == user.id && ti.trackInvestments.isNotEmpty)
-        .toList();
-    final items = trackInvestments.isEmpty ? bundle!.myTrackInvestments : trackInvestments;
-
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: items.length,
-      itemBuilder: (context, index) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: FeedCard(trackInvestments: items[index]),
+    return FutureBuilder<List<TrackInvestments>>(
+      future: InvestmentRepository().getTrackInvestmentsByUserId(user.id),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              'Failed to load investments: ${snapshot.error}',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+            ),
+          );
+        }
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) {
+          return Center(
+            child: Text(
+              'No investments yet',
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: FeedCard(trackInvestments: items[index]),
+            );
+          },
         );
       },
     );
