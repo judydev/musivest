@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:musivest/core/theme.dart';
 
 import '../data/repositories/follow_repository.dart';
 
@@ -84,7 +85,7 @@ class _FollowButtonState extends State<FollowButton> {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-        foregroundColor: const Color.fromARGB(255, 0, 110, 20),
+        foregroundColor: themeTeal,
         textStyle: const TextStyle(fontWeight: FontWeight.bold),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),

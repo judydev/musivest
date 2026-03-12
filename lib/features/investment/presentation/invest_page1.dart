@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/account/data/repositories/account_repository.dart';
+import 'package:musivest/features/investment/data/cache/user_track_investments_cache.dart';
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/investment/presentation/track_artwork.dart';
@@ -320,7 +322,7 @@ class _OrderFormState extends State<_OrderForm> {
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color.fromARGB(255, 0, 30, 230),
+                  backgroundColor: themeBlue,
                   foregroundColor: Colors.white,
                   textStyle: const TextStyle(
                     fontSize: 20,
@@ -351,6 +353,7 @@ class _OrderFormState extends State<_OrderForm> {
                             action: widget.isBuy ? 'buy' : 'sell',
                             amount: amount,
                           );
+                          UserTrackInvestmentsCache.instance.invalidate();
                           if (!mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/presentation/invest_page1.dart';
 
@@ -11,7 +12,7 @@ class InvestButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color.fromARGB(255, 0, 140, 40),
+        backgroundColor: themeGreen,
         foregroundColor: Colors.white,
         textStyle: const TextStyle(
           // fontSize: 12,

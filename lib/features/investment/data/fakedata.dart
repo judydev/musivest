@@ -163,12 +163,9 @@ Future<FakeDataBundle> _loadFakeDataBundleImpl() async {
 
 List<ChartPoint> generatePoints() {
   return [
-    ChartPoint(date: DateTime.now(), amount: 100),
     ChartPoint(date: DateTime.now().add(const Duration(days: 1)), amount: 400),
     ChartPoint(date: DateTime.now().add(const Duration(days: 2)), amount: 200),
     ChartPoint(date: DateTime.now().add(const Duration(days: 3)), amount: 400),
-    ChartPoint(date: DateTime.now().add(const Duration(days: 4)), amount: 500),
-    ChartPoint(date: DateTime.now().add(const Duration(days: 5)), amount: 100),
   ];
 }
 

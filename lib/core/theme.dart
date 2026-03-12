@@ -4,5 +4,9 @@ const double fontSize12 = 12;
 const double fontSize20 = 20;
 const double fontSize36 = 36;
 const double fontSize64 = 64;
+const double fontSize80 = 80;
 
-const Color teal = Color(0xFF0D9488);
+const Color themeTeal = Color.fromARGB(255, 0, 110, 20);
+const Color themeGreen = Color.fromARGB(255, 0, 140, 40);
+const Color themeBlack = Color.fromARGB(190, 0, 0, 0);
+const Color themeBlue = Color.fromARGB(255, 0, 30, 230);

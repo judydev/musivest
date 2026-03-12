@@ -1,44 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/wallet_value.dart';
-import 'package:musivest/features/investment/data/fakedata.dart';
+import 'package:musivest/features/investment/data/cache/user_track_investments_cache.dart';
+import 'package:musivest/features/investment/data/repositories/popularity_repository.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/investment_amount.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 import 'package:musivest/features/investment/presentation/track_artwork.dart';
 
+String _formatAmount(double amount) {
+  if (amount >= 1000) {
+    final k = amount / 1000;
+    return k == k.roundToDouble() ? '\$${k.toInt()}k' : '\$${k.toStringAsFixed(1)}k';
+  }
+  return '\$${amount.toStringAsFixed(2)}';
+}
+
 class InvestmentMainPage extends StatelessWidget {
   const InvestmentMainPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<FakeDataBundle>(
-      future: loadFakeDataBundle(),
+    return FutureBuilder<List<TrackInvestments>>(
+      future: UserTrackInvestmentsCache.instance.getOrFetch(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: LinearProgressIndicator()),
           );
         }
-        final bundle = snapshot.data;
-        if (bundle == null || bundle.trackInvestmentsList.isEmpty) {
+        if (snapshot.hasError) {
           return Scaffold(
             body: Center(
               child: Text('Failed to load data: ${snapshot.error}'),
             ),
           );
         }
-        return _InvestmentMainPageContent(bundle: bundle);
+        final list = snapshot.data ?? [];
+        return _InvestmentMainPageContent(trackInvestmentsList: list);
       },
     );
   }
 }
 
 class _InvestmentMainPageContent extends StatefulWidget {
-  const _InvestmentMainPageContent({required this.bundle});
+  const _InvestmentMainPageContent({required this.trackInvestmentsList});
 
-  final FakeDataBundle bundle;
+  final List<TrackInvestments> trackInvestmentsList;
 
   @override
   State<_InvestmentMainPageContent> createState() => _InvestmentMainPageContentState();
@@ -63,14 +72,17 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
   void _onTrackTap(BuildContext context, TrackInvestments trackInvestments) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => TrackViewPage(trackInvestments: trackInvestments),
+        builder: (context) => _TrackViewPage(
+          key: ValueKey(trackInvestments.id),
+          trackInvestments: trackInvestments,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final list = widget.bundle.trackInvestmentsList;
+    final list = widget.trackInvestmentsList;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Investment'),
@@ -139,7 +151,7 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
                     trackInvestmentsList: list,
                     onTrackTap: _onTrackTap,
                   ),
-                  _MyAnalyticsTab(points: generatePoints()),
+                  const _MyAnalyticsTab(),
                 ],
               ),
             ),
@@ -161,6 +173,20 @@ class _TrackListTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (trackInvestmentsList.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'No investments yet',
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ),
+      );
+    }
+
     return ListView.builder(
       itemCount: trackInvestmentsList.length,
       itemBuilder: (context, index) {
@@ -230,8 +256,16 @@ class _TrackListCard extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          InvestmentAmount(amount: r'$1.3k', percentChange: '+75.07%'),
-                          ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.medium),
+                          InvestmentAmount(
+                            amount: _formatAmount(
+                              trackInvestments.trackInvestments.fold<double>(
+                                0,
+                                (sum, ti) => sum + ti.investmentAmount,
+                              ),
+                            ),
+                            percentChange: '+0%',
+                          ),
+                          ScoreBadge(score: '—', badgeSize: ScoreBadgeSize.medium),
                         ],
                       ),
                     ),
@@ -283,27 +317,38 @@ class _ArtworkImage extends StatelessWidget {
 }
 
 class _MyAnalyticsTab extends StatelessWidget {
-  final List<ChartPoint> points;
-  const _MyAnalyticsTab({required this.points});
+  const _MyAnalyticsTab();
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        const SizedBox(height: 10),
-        const WalletValue(
-          amount: r'$22.61',
-          percentChange: '+75.08%',
-        ),
-        LineChart(points: points),
-      ],
+    return FutureBuilder<List<ChartPoint>>(
+      future: PopularityRepository().getAveragePopularityForCurrentUser(),
+      builder: (context, snapshot) {
+        final points = snapshot.data ?? [];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Center(
+              child: const WalletValue(
+                amount: r'$22.61',
+                percentChange: '+75.08%',
+              ),
+            ),
+            Expanded(
+              child: LineChart(
+                title: 'Monthly Popularity Percentage Change\n(investments made by user)',
+                points: points,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
-class TrackViewPage extends StatelessWidget {
-  const TrackViewPage({super.key, required this.trackInvestments});
+class _TrackViewPage extends StatelessWidget {
+  const _TrackViewPage({super.key, required this.trackInvestments});
 
   final TrackInvestments trackInvestments;
 
@@ -377,13 +422,21 @@ class TrackViewPage extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) => LineChart(
-                  points: generatePoints(),
-                  height: constraints.maxHeight,
-                ),
+              child: FutureBuilder<List<ChartPoint>>(
+                future: PopularityRepository().getPopularityPoints(track.id),
+                builder: (context, snapshot) {
+                  final points = snapshot.data ?? [];
+                  return LayoutBuilder(
+                    builder: (context, constraints) => LineChart(
+                      title: 'Monthly Popularity Percentage Change',
+                      points: points,
+                      height: constraints.maxHeight,
+                    ),
+                  );
+                },
               ),
             ),
+            const SizedBox(height: 50),
           ],
         ),
       ),

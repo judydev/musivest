@@ -14,37 +14,77 @@ class LineChart extends StatelessWidget {
     super.key,
     required this.points,
     this.height = 200,
+    this.title,
+    this.dateFormatter,
   });
 
   final List<ChartPoint> points;
   final double height;
+  final String? title;
+  final String Function(DateTime)? dateFormatter;
+
+  static String _defaultDateFormatter(DateTime d) => '${d.month}/${d.day}';
 
   @override
   Widget build(BuildContext context) {
-    if (points.isEmpty) {
-      return SizedBox(
-        height: height,
-        child: Center(
-          child: Text(
-            'No data',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-          ),
-        ),
-      );
-    }
+    final theme = Theme.of(context);
+    const titleAreaHeight = 40.0;
 
-    return SizedBox(
-      height: height,
-      child: CustomPaint(
-        painter: _LineChartPainter(
-          points: points,
-          textStyle: Theme.of(context).textTheme.labelSmall!,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        size: Size.infinite,
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hasTitle = title != null && title!.isNotEmpty;
+        final maxHeight = constraints.maxHeight;
+        final chartHeight = maxHeight.isFinite && hasTitle
+            ? (maxHeight - titleAreaHeight).clamp(0.0, height)
+            : height;
+
+        final chartContent = points.isEmpty
+            ? SizedBox(
+                height: chartHeight,
+                child: Center(
+                  child: Text(
+                    'No popularity data',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              )
+            : SizedBox(
+                height: chartHeight,
+                child: CustomPaint(
+                  painter: _LineChartPainter(
+                    points: points,
+                    textStyle: theme.textTheme.labelSmall!,
+                    color: theme.colorScheme.primary,
+                    gridColor: theme.colorScheme.outline.withAlpha(64),
+                    dateFormatter: dateFormatter ?? _defaultDateFormatter,
+                  ),
+                  size: Size.infinite,
+                ),
+              );
+
+        if (hasTitle) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  title!,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              chartContent,
+            ],
+          );
+        }
+        return chartContent;
+      },
     );
   }
 }
@@ -54,11 +94,15 @@ class _LineChartPainter extends CustomPainter {
     required this.points,
     required this.textStyle,
     required this.color,
+    required this.gridColor,
+    required this.dateFormatter,
   });
 
   final List<ChartPoint> points;
   final TextStyle textStyle;
   final Color color;
+  final Color gridColor;
+  final String Function(DateTime) dateFormatter;
 
   static const _paddingLeft = 48.0;
   static const _paddingRight = 16.0;
@@ -90,6 +134,23 @@ class _LineChartPainter extends CustomPainter {
     double yToChart(double amount) {
       final t = (amount - minY) / rangeY;
       return _paddingTop + chartHeight - t * chartHeight;
+    }
+
+    // Horizontal grid lines
+    const gridLineCount = 4;
+    final gridPaint = Paint()
+      ..color = gridColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    for (var i = 1; i < gridLineCount; i++) {
+      final t = i / gridLineCount;
+      final yVal = minY + t * rangeY;
+      final y = yToChart(yVal);
+      canvas.drawLine(
+        Offset(_paddingLeft, y),
+        Offset(_paddingLeft + chartWidth, y),
+        gridPaint,
+      );
     }
 
     // Line path
@@ -141,7 +202,7 @@ class _LineChartPainter extends CustomPainter {
 
     // X-axis labels (first and last date)
     final xLabelFirst = TextPainter(
-      text: TextSpan(text: _formatDate(dates.first), style: textStyle),
+      text: TextSpan(text: dateFormatter(dates.first), style: textStyle),
       textDirection: TextDirection.ltr,
     )..layout();
     xLabelFirst.paint(
@@ -150,7 +211,7 @@ class _LineChartPainter extends CustomPainter {
     );
 
     final xLabelLast = TextPainter(
-      text: TextSpan(text: _formatDate(dates.last), style: textStyle),
+      text: TextSpan(text: dateFormatter(dates.last), style: textStyle),
       textDirection: TextDirection.ltr,
     )..layout();
     xLabelLast.paint(
@@ -158,8 +219,6 @@ class _LineChartPainter extends CustomPainter {
       Offset(size.width - _paddingRight - xLabelLast.width, size.height - _paddingBottom),
     );
   }
-
-  String _formatDate(DateTime d) => '${d.month}/${d.day}';
 
   String _formatAmount(double value) {
     if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
@@ -171,6 +230,7 @@ class _LineChartPainter extends CustomPainter {
   bool shouldRepaint(covariant _LineChartPainter oldDelegate) {
     return oldDelegate.points != points ||
         oldDelegate.color != color ||
+        oldDelegate.gridColor != gridColor ||
         oldDelegate.textStyle != textStyle;
   }
 }
