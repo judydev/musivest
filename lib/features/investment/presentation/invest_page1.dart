@@ -6,7 +6,7 @@ import 'package:musivest/features/investment/data/cache/user_track_investments_c
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/investment/presentation/track_artwork.dart';
-import 'package:musivest/features/investment/data/fakedata.dart';
+import 'package:musivest/features/investment/data/cache/track_popularity_cache.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 
 class InvestPage1 extends StatefulWidget {
@@ -67,7 +67,15 @@ class _InvestPage1State extends State<InvestPage1> {
                 Expanded(
                   child: SizedBox(
                     height: 120,
-                    child: LineChart(points: generatePoints()),
+                    child: FutureBuilder<List<ChartPoint>>(
+                      future: TrackPopularityCache.instance.getOrFetch(
+                        widget.trackId,
+                      ),
+                      builder: (context, snapshot) {
+                        final points = snapshot.data ?? [];
+                        return LineChart(points: points);
+                      },
+                    ),
                   ),
                 ),
               ],
