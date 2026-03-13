@@ -151,7 +151,7 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
                     trackInvestmentsList: list,
                     onTrackTap: _onTrackTap,
                   ),
-                  const _MyAnalyticsTab(),
+                  _MyAnalyticsTab(trackInvestmentsList: list),
                 ],
               ),
             ),
@@ -317,21 +317,41 @@ class _ArtworkImage extends StatelessWidget {
 }
 
 class _MyAnalyticsTab extends StatelessWidget {
-  const _MyAnalyticsTab();
+  const _MyAnalyticsTab({required this.trackInvestmentsList});
+
+  final List<TrackInvestments> trackInvestmentsList;
 
   @override
   Widget build(BuildContext context) {
+    final totalAmount = trackInvestmentsList.fold<double>(
+      0,
+      (sum, t) => sum + t.trackInvestments.fold<double>(
+        0,
+        (s, ti) => s + ti.investmentAmount,
+      ),
+    );
+
     return FutureBuilder<List<ChartPoint>>(
       future: PopularityRepository().getAveragePopularityForCurrentUser(),
       builder: (context, snapshot) {
         final points = snapshot.data ?? [];
+        String percentChangeStr = '—';
+        if (points.length >= 2) {
+          final first = points.first.amount;
+          final last = points.last.amount;
+          if (first != 0) {
+            final pct = (last - first) / first * 100;
+            percentChangeStr = '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(2)}%';
+          }
+        }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Center(
-              child: const WalletValue(
-                amount: r'$22.61',
-                percentChange: '+75.08%',
+              child: WalletValue(
+                amount: _formatAmount(totalAmount),
+                percentChange: percentChangeStr,
               ),
             ),
             Expanded(

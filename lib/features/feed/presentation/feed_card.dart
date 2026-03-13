@@ -9,16 +9,25 @@ import 'package:video_player/video_player.dart';
 final _chartService = ChartService();
 
 class FeedCard extends StatelessWidget {
-  const FeedCard({super.key, required this.trackInvestments});
+  const FeedCard({
+    super.key,
+    required this.trackInvestments,
+    this.investorCount,
+  });
 
   final TrackInvestments trackInvestments;
+
+  /// When provided, shows this as the "Investments" count (number of users who
+  /// invested in this track). Otherwise falls back to a placeholder.
+  final int? investorCount;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final track = trackInvestments.track;
 
-    final investments = trackInvestments.trackInvestments.length * 10 + 5;
+    final investments = investorCount ??
+        trackInvestments.trackInvestments.length;
 
     return Card(
       clipBehavior: Clip.antiAlias,

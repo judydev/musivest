@@ -45,21 +45,18 @@ class SupabaseInvestmentDatasource {
 
   String? get _currentUserId => _client.auth.currentUser?.id;
 
-  /// Fetches all investment records for the current user.
-  Future<List<UserInvestmentRecord>> getUserInvestments() async {
-    final userId = _currentUserId;
-    if (userId == null) return [];
-    return getInvestmentsByUserId(userId);
-  }
-
-  /// Fetches all investment records for a specific user.
-  Future<List<UserInvestmentRecord>> getInvestmentsByUserId(String userId) async {
-    if (userId.isEmpty) return [];
+  /// Fetches all investment records for a user. When [userId] is null or empty,
+  /// uses the current authenticated user.
+  Future<List<UserInvestmentRecord>> getInvestmentsByUserId(String? userId) async {
+    final id = (userId == null || userId.trim().isEmpty)
+        ? _currentUserId
+        : userId;
+    if (id == null || id.isEmpty) return [];
 
     final response = await _client
         .from(_table)
         .select('id, user_id, track_id, action, amount, date')
-        .eq('user_id', userId)
+        .eq('user_id', id)
         .order('date', ascending: false);
 
     final list = response as List?;
@@ -67,6 +64,33 @@ class SupabaseInvestmentDatasource {
     return list
         .map((e) => UserInvestmentRecord.fromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  /// Returns the count of distinct users who have invested in each track.
+  /// Keys are track IDs, values are investor counts.
+  Future<Map<String, int>> getInvestorCountsByTrackIds(
+    List<String> trackIds,
+  ) async {
+    if (trackIds.isEmpty) return {};
+
+    final response = await _client
+        .from(_table)
+        .select('user_id, track_id')
+        .inFilter('track_id', trackIds);
+
+    final list = response as List?;
+    if (list == null) return {};
+
+    final byTrack = <String, Set<String>>{};
+    for (final e in list) {
+      final map = e as Map<String, dynamic>;
+      final trackId = map['track_id']?.toString() ?? '';
+      final userId = map['user_id']?.toString() ?? '';
+      if (trackId.isEmpty) continue;
+      byTrack.putIfAbsent(trackId, () => {}).add(userId);
+    }
+
+    return {for (final e in byTrack.entries) e.key: e.value.length};
   }
 
   /// Executes a buy or sell investment via RPC.
@@ -78,7 +102,7 @@ class SupabaseInvestmentDatasource {
     required double amount,
   }) async {
     if (_client.auth.currentUser == null) {
-      throw Exception('Must be authenticated to invest');
+      throw Exception('Please log in first');
     }
     if (action != 'buy' && action != 'sell') {
       throw Exception('Action must be "buy" or "sell"');

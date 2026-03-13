@@ -6,7 +6,8 @@ import 'package:musivest/features/auth/domain/repositories/auth_repository_inter
 import 'package:musivest/features/auth/presentation/view/auth_view.dart';
 import 'package:musivest/features/auth/presentation/viewmodel/auth_view_model.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
-import 'package:musivest/features/investment/data/fakedata.dart';
+import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
+import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({
@@ -87,6 +88,7 @@ class _AnonymousAccountPrompt extends StatelessWidget {
           appBar: AppBar(title: const Text('Create account')),
           body: AuthView(
             linkAccountMode: true,
+            showAnonymousSignin: true,
             viewModel: AuthViewModel(
               authRepository: authRepository,
               isLinkingAccount: true,
@@ -108,10 +110,24 @@ class _SignedInAccountView extends StatelessWidget {
   final AppUser user;
   final IAuthRepository authRepository;
 
+  Future<({List<TrackInvestments> items, Map<String, int> investorCounts})>
+      _loadAccountData() async {
+    final repo = InvestmentRepository();
+    final allItems = await repo.getTrackInvestmentsByUserId(null);
+    final items = allItems
+        .where((ti) => ti.trackInvestments.isNotEmpty)
+        .take(5)
+        .toList();
+    final trackIds = items.map((ti) => ti.track.id).toList();
+    final investorCounts = await repo.getInvestorCountsByTrackIds(trackIds);
+    return (items: items, investorCounts: investorCounts);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<FakeDataBundle>(
-      future: loadFakeDataBundle(),
+    return FutureBuilder<
+        ({List<TrackInvestments> items, Map<String, int> investorCounts})>(
+      future: _loadAccountData(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Scaffold(
@@ -119,8 +135,22 @@ class _SignedInAccountView extends StatelessWidget {
             body: const Center(child: LinearProgressIndicator()),
           );
         }
-        final bundle = snapshot.data;
-        final items = bundle?.myTrackInvestments ?? [];
+        if (snapshot.hasError) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('My Account')),
+            body: Center(
+              child: Text(
+                'Failed to load investments: ${snapshot.error}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+              ),
+            ),
+          );
+        }
+        final data = snapshot.data;
+        final items = data?.items ?? [];
+        final investorCounts = data?.investorCounts ?? {};
         return Scaffold(
           appBar: AppBar(
             title: const Text('My Account'),
@@ -142,18 +172,29 @@ class _SignedInAccountView extends StatelessWidget {
             children: [
               ProfileHeader(user: user),
               Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: FeedCard(
-                        trackInvestments: items[index],
+                child: items.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No investments yet',
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final ti = items[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: FeedCard(
+                              trackInvestments: ti,
+                              investorCount: investorCounts[ti.track.id],
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
               ),
             ],
           ),

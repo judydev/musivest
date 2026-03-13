@@ -11,16 +11,9 @@ class InvestmentRepository {
 
   final SupabaseInvestmentDatasource _datasource;
 
-  /// Fetches the current user's investments grouped by track.
-  /// Merges with track metadata from assets for display.
-  Future<List<TrackInvestments>> getUserTrackInvestments() async {
-    final records = await _datasource.getUserInvestments();
-    return _buildTrackInvestmentsFromRecords(records);
-  }
-
-  /// Fetches investments for a specific user, grouped by track.
-  /// Merges with track metadata from assets for display.
-  Future<List<TrackInvestments>> getTrackInvestmentsByUserId(String userId) async {
+  /// Fetches investments for a user, grouped by track. When [userId] is null
+  /// or empty, uses the current authenticated user.
+  Future<List<TrackInvestments>> getTrackInvestmentsByUserId(String? userId) async {
     final records = await _datasource.getInvestmentsByUserId(userId);
     return _buildTrackInvestmentsFromRecords(records);
   }
@@ -77,6 +70,13 @@ class InvestmentRepository {
     });
 
     return result;
+  }
+
+  /// Returns the count of distinct users who have invested in each track.
+  Future<Map<String, int>> getInvestorCountsByTrackIds(
+    List<String> trackIds,
+  ) async {
+    return _datasource.getInvestorCountsByTrackIds(trackIds);
   }
 
   /// Records a buy or sell investment.

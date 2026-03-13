@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/account/data/repositories/account_repository.dart';
+import 'package:musivest/features/auth/data/datasources/supabase_auth_provider.dart';
 import 'package:musivest/features/investment/data/cache/user_track_investments_cache.dart';
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
@@ -234,6 +235,54 @@ class _OrderFormState extends State<_OrderForm> {
     super.dispose();
   }
 
+  Future<void> _submitOrder() async {
+    if (!SupabaseAuthProvider.isNonAnonymousUser) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Anonymous users cannot perform this action. Please log in with a non-anonymous account.'),
+        ),
+      );
+      return;
+    }
+
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (widget.trackId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Track ID is required'),
+        ),
+      );
+      return;
+    }
+    setState(() => _isSubmitting = true);
+    try {
+      final amount = double.parse(_amountController.text.trim());
+      await _investmentRepository.insertInvestment(
+        trackId: widget.trackId,
+        action: widget.isBuy ? 'buy' : 'sell',
+        amount: amount,
+      );
+      UserTrackInvestmentsCache.instance.invalidate();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${widget.modeLabel} order confirmed'),
+        ),
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed: $e'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
   String? _validateAmount(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Enter an amount';
@@ -341,46 +390,7 @@ class _OrderFormState extends State<_OrderForm> {
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                onPressed: _isSubmitting
-                    ? null
-                    : () async {
-                        if (!(_formKey.currentState?.validate() ?? false)) return;
-                        if (widget.trackId.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Track ID is required'),
-                            ),
-                          );
-                          return;
-                        }
-                        setState(() => _isSubmitting = true);
-                        try {
-                          final amount = double.parse(_amountController.text.trim());
-                          await _investmentRepository.insertInvestment(
-                            trackId: widget.trackId,
-                            action: widget.isBuy ? 'buy' : 'sell',
-                            amount: amount,
-                          );
-                          UserTrackInvestmentsCache.instance.invalidate();
-                          if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('${widget.modeLabel} order confirmed'),
-                            ),
-                          );
-                          Navigator.of(context).pop();
-                        } catch (e) {
-                          if (!mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Failed: $e'),
-                              backgroundColor: Theme.of(context).colorScheme.error,
-                            ),
-                          );
-                        } finally {
-                          if (mounted) setState(() => _isSubmitting = false);
-                        }
-                      },
+                onPressed: _isSubmitting ? null : _submitOrder,
                 child: _isSubmitting
                     ? const SizedBox(
                         height: 24,

@@ -8,6 +8,18 @@ import '../../domain/entities/app_user.dart';
 /// Supabase implementation of [IAuthProvider].
 /// User profile (username, avatar_url, is_artist) is loaded from the [users] table.
 class SupabaseAuthProvider implements IAuthProvider {
+  /// Returns true if the current user has an active session.
+  /// Use for quick auth checks without an auth repository instance.
+  static bool get hasActiveSession =>
+      Supabase.instance.client.auth.currentUser != null;
+
+  /// Returns true if the current user is logged in with a non-anonymous account
+  /// (has valid email). Use to gate actions that require a permanent account.
+  static bool get isNonAnonymousUser {
+    final user = Supabase.instance.client.auth.currentUser;
+    return user != null && user.isAnonymous != true;
+  }
+
   SupabaseAuthProvider({GoTrueClient? auth})
       : _auth = auth ?? Supabase.instance.client.auth {
     _auth.onAuthStateChange.listen(_onAuthStateChange);
@@ -92,6 +104,9 @@ class SupabaseAuthProvider implements IAuthProvider {
 
   @override
   Stream<AppUser?> get authStateChanges => _authStateController.stream;
+
+  @override
+  bool get isAuthenticated => SupabaseAuthProvider.hasActiveSession;
 
   Future<void> _onAuthStateChange(AuthState data) async {
     final user = data.session?.user;

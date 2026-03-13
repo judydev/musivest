@@ -30,7 +30,7 @@ class SupabaseFollowDatasource {
   Future<UserFollow> follow(String followingId) async {
     final followerId = _currentUserId;
     if (followerId == null) {
-      throw Exception('Must be authenticated to follow');
+      throw Exception('Please log in first');
     }
     if (followerId == followingId) {
       throw Exception('Cannot follow yourself');
@@ -48,7 +48,7 @@ class SupabaseFollowDatasource {
   Future<void> unfollow(String followingId) async {
     final followerId = _currentUserId;
     if (followerId == null) {
-      throw Exception('Must be authenticated to unfollow');
+      throw Exception('Please log in first');
     }
 
     await _client.from(_table).delete().match({

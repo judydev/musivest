@@ -70,12 +70,19 @@ class _MainScreenState extends State<MainScreen> {
 
   bool get _isLoggedIn => _currentUser != null;
 
+  /// Logged in with email (not anonymous). Username is set when user verifies OTP.
+  bool get _isLoggedInWithEmail =>
+      _currentUser != null &&
+      (_currentUser!.username != null && _currentUser!.username!.isNotEmpty);
+
   Widget _buildPage(int index) {
     switch (index) {
       case 0:
         return const HomePage();
       case 1:
-        return const InvestmentMainPage();
+        return _isLoggedInWithEmail
+            ? const InvestmentMainPage()
+            : AuthView(viewModel: widget.authViewModel);
       case 2:
         return const CommunityPage();
       case 3:
@@ -84,7 +91,7 @@ class _MainScreenState extends State<MainScreen> {
                 user: _currentUser!,
                 authRepository: widget.authRepository,
               )
-            : AuthView(viewModel: widget.authViewModel);
+            : AuthView(viewModel: widget.authViewModel, showAnonymousSignin: true);
       default:
         return const SizedBox.shrink();
     }

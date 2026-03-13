@@ -7,12 +7,14 @@ class AuthView extends StatefulWidget {
     super.key,
     required this.viewModel,
     this.linkAccountMode = false,
+    this.showAnonymousSignin = false,
   });
 
   final AuthViewModel viewModel;
 
   /// When true, show "Create account with email" and hide anonymous option.
   final bool linkAccountMode;
+  final bool showAnonymousSignin;
 
   @override
   State<AuthView> createState() => _AuthViewState();
@@ -188,7 +190,7 @@ class _AuthViewState extends State<AuthView> {
                 child: const Text('Use a different email'),
               ),
             ],
-            if (!widget.linkAccountMode) ...[
+            if (!widget.linkAccountMode && widget.showAnonymousSignin) ...[
               const SizedBox(height: 24),
               Text(
                 'or',

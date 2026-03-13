@@ -24,7 +24,7 @@ class UserTrackInvestmentsCache {
     final userId = Supabase.instance.client.auth.currentUser?.id ?? '';
     return _cache.getOrFetch(
       userId,
-      () => _repository.getUserTrackInvestments(),
+      () => _repository.getTrackInvestmentsByUserId(null),
       ttl: ttl ?? _defaultTtl,
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_header.dart';
+import 'package:musivest/features/auth/data/datasources/supabase_auth_provider.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/community/presentation/follow_button.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
@@ -50,6 +51,17 @@ class _InvestmentActivityTabContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!SupabaseAuthProvider.hasActiveSession) {
+      return Center(
+        child: Text(
+          'Please log in first',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+      );
+    }
+
     return FutureBuilder<List<TrackInvestments>>(
       future: InvestmentRepository().getTrackInvestmentsByUserId(user.id),
       builder: (context, snapshot) {

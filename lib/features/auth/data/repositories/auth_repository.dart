@@ -35,4 +35,7 @@ class AuthRepository implements IAuthRepository {
 
   @override
   Stream<AppUser?> get authStateChanges => _authProvider.authStateChanges;
+
+  @override
+  bool get isAuthenticated => _authProvider.isAuthenticated;
 }

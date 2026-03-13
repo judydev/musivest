@@ -21,4 +21,7 @@ abstract interface class IAuthProvider {
   AppUser? get currentUser;
 
   Stream<AppUser?> get authStateChanges;
+
+  /// Returns true if the current user has an active session.
+  bool get isAuthenticated;
 }
