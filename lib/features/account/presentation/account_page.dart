@@ -101,7 +101,7 @@ class _AnonymousAccountPrompt extends StatelessWidget {
   }
 }
 
-class _SignedInAccountView extends StatelessWidget {
+class _SignedInAccountView extends StatefulWidget {
   const _SignedInAccountView({
     required this.user,
     required this.authRepository,
@@ -109,6 +109,15 @@ class _SignedInAccountView extends StatelessWidget {
 
   final AppUser user;
   final IAuthRepository authRepository;
+
+  @override
+  State<_SignedInAccountView> createState() => _SignedInAccountViewState();
+}
+
+class _SignedInAccountViewState extends State<_SignedInAccountView> {
+  late final Future<
+      ({List<TrackInvestments> items, Map<String, int> investorCounts})>
+      _dataFuture = _loadAccountData();
 
   Future<({List<TrackInvestments> items, Map<String, int> investorCounts})>
       _loadAccountData() async {
@@ -127,7 +136,7 @@ class _SignedInAccountView extends StatelessWidget {
   Widget build(BuildContext context) {
     return FutureBuilder<
         ({List<TrackInvestments> items, Map<String, int> investorCounts})>(
-      future: _loadAccountData(),
+      future: _dataFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Scaffold(
@@ -159,7 +168,7 @@ class _SignedInAccountView extends StatelessWidget {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => AccountSettingsPage(
-                      authRepository: authRepository,
+                      authRepository: widget.authRepository,
                     ),
                   ),
                 ),
@@ -170,7 +179,7 @@ class _SignedInAccountView extends StatelessWidget {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProfileHeader(user: user),
+              ProfileHeader(user: widget.user),
               Expanded(
                 child: items.isEmpty
                     ? Center(

@@ -75,32 +75,30 @@ class _MainScreenState extends State<MainScreen> {
       _currentUser != null &&
       (_currentUser!.username != null && _currentUser!.username!.isNotEmpty);
 
-  Widget _buildPage(int index) {
-    switch (index) {
-      case 0:
-        return const HomePage();
-      case 1:
-        return _isLoggedInWithEmail
+  /// Builds all tab pages. IndexedStack keeps them mounted so state is preserved
+  /// when switching tabs (e.g. scroll position, form state). Bounded to 4 pages.
+  List<Widget> get _pages => [
+        const HomePage(),
+        _isLoggedInWithEmail
             ? const InvestmentMainPage()
-            : AuthView(viewModel: widget.authViewModel);
-      case 2:
-        return const CommunityPage();
-      case 3:
-        return _isLoggedIn
+            : AuthView(viewModel: widget.authViewModel),
+        const CommunityPage(),
+        _isLoggedIn
             ? AccountPage(
+                key: ValueKey(_currentUser!.id),
                 user: _currentUser!,
                 authRepository: widget.authRepository,
               )
-            : AuthView(viewModel: widget.authViewModel, showAnonymousSignin: true);
-      default:
-        return const SizedBox.shrink();
-    }
-  }
+            : AuthView(viewModel: widget.authViewModel, showAnonymousSignin: true),
+      ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _buildPage(_selectedIndex),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _pages,
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (int index) => setState(() => _selectedIndex = index),

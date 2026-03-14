@@ -6,9 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Caches the current user's track investments. Invalidate after buy/sell.
 class UserTrackInvestmentsCache {
   UserTrackInvestmentsCache._({
-    CacheManager<List<TrackInvestments>>? cacheManager,
+    CacheManager<List<TrackInvestments>>? cache,
     InvestmentRepository? investmentRepository,
-  })  : _cache = cacheManager ?? CacheManager<List<TrackInvestments>>(),
+  })  : _cache = cache ?? CacheManager<List<TrackInvestments>>(maxSize: 20),
         _repository = investmentRepository ?? InvestmentRepository();
 
   /// Shared instance for app-wide caching.

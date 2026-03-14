@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:musivest/core/widgets/dropdown.dart';
 // import 'package:musivest/core/widgets/search_button.dart';
 import 'package:musivest/features/account/presentation/user_profile_bottom_sheet_view.dart';
+import 'package:musivest/features/auth/data/datasources/supabase_auth_provider.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/charts/data/repositories/charts_repository.dart';
 import 'package:musivest/features/community/data/repositories/follow_repository.dart';
@@ -517,7 +518,9 @@ class _TastemakersTab extends StatefulWidget {
 
 class _TastemakersTabState extends State<_TastemakersTab> {
   static const _pageSize = 10;
-  static const List<String> filters = ['Connection'];
+
+  List<String> get _filters =>
+      SupabaseAuthProvider.isNonAnonymousUser ? ['Connection'] : [];
 
   final _followRepository = FollowRepository();
   final _cachedUsers = <AppUser>[];
@@ -592,28 +595,29 @@ class _TastemakersTabState extends State<_TastemakersTab> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(top: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                for (var i = 0; i < filters.length; i++)
-                  FilterChip(
-                    label: Text(filters[i]),
-                    labelPadding: EdgeInsets.zero,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+          if (_filters.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  for (var i = 0; i < _filters.length; i++)
+                    FilterChip(
+                      label: Text(_filters[i]),
+                      labelPadding: EdgeInsets.zero,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      selected: i == 0 ? _connectionFilterSelected : false,
+                      onSelected: (_) => _onFilterSelected(i),
                     ),
-                    selected: i == 0 ? _connectionFilterSelected : false,
-                    onSelected: (_) => _onFilterSelected(i),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
           Align(
             alignment: Alignment.centerRight,
             child: Dropdown(

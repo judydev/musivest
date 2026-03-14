@@ -3,7 +3,7 @@ import 'package:musivest/core/rate_limiter.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/user_profile_bottom_sheet_view.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
-import 'package:musivest/features/community/data/repositories/follow_repository.dart';
+import 'package:musivest/features/feed/data/cache/home_page_cache.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 
@@ -32,14 +32,11 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _loadHomeData() async {
     try {
-      final results = await Future.wait([
-        loadFakeDataBundle(),
-        FollowRepository().getMutualConnections(),
-      ]);
+      final data = await HomePageCache.instance.getOrFetch();
       if (mounted) {
         setState(() {
-          _bundle = results[0] as FakeDataBundle;
-          _mutualConnections = results[1] as List<AppUser>;
+          _bundle = data.bundle;
+          _mutualConnections = data.mutualConnections;
           _isLoading = false;
           _error = null;
         });
@@ -65,11 +62,16 @@ class _HomePageState extends State<HomePage> {
       }
       return;
     }
-    final mutualConnections = await FollowRepository().getMutualConnections();
-    if (mounted) {
-      setState(() {
-        _mutualConnections = mutualConnections;
-      });
+    try {
+      final data = await HomePageCache.instance.refresh();
+      if (mounted) {
+        setState(() {
+          _bundle = data.bundle;
+          _mutualConnections = data.mutualConnections;
+        });
+      }
+    } catch (_) {
+      // Keep existing data on refresh failure
     }
   }
 
@@ -164,57 +166,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
-
-// class _TrendingSection extends StatelessWidget {
-//   const _TrendingSection({required this.repository});
-
-//   final ChartsRepository repository;
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return FutureBuilder(
-//       future: repository.getTopTracks(limit: 10),
-//       builder: (context, snapshot) {
-//         final entries = snapshot.data ?? [];
-//         if (entries.isEmpty) return const SizedBox.shrink();
-
-//         return Column(
-//           crossAxisAlignment: CrossAxisAlignment.start,
-//           children: [
-//             Padding(
-//               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-//               child: Text(
-//                 'Trending',
-//                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-//                       fontWeight: FontWeight.w600,
-//                     ),
-//               ),
-//             ),
-//             SizedBox(
-//               height: 300,
-//               child: ListView.builder(
-//                 scrollDirection: Axis.horizontal,
-//                 padding: const EdgeInsets.symmetric(horizontal: 12),
-//                 itemCount: entries.length,
-//                 itemBuilder: (context, index) {
-//                   final ti = chartEntryToTrackInvestments(entries[index]);
-//                   return Padding(
-//                     padding: const EdgeInsets.only(right: 12),
-//                     child: SizedBox(
-//                       width: 300,
-//                       child: FeedCard(trackInvestments: ti),
-//                     ),
-//                   );
-//                 },
-//               ),
-//             ),
-//             const SizedBox(height: 8),
-//           ],
-//         );
-//       },
-//     );
-//   }
-// }
 
 class _ProfileChip extends StatelessWidget {
   const _ProfileChip({

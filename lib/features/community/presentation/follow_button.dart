@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/theme.dart';
-
+import 'package:musivest/features/auth/data/datasources/supabase_auth_provider.dart';
 import '../data/repositories/follow_repository.dart';
 
 class FollowButton extends StatefulWidget {
@@ -49,6 +49,15 @@ class _FollowButtonState extends State<FollowButton> {
   }
 
   Future<void> _toggleFollow() async {
+    if (!SupabaseAuthProvider.isNonAnonymousUser) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please log in with a non-anonymous account.'),
+        ),
+      );
+      return;
+    }
+
     if (_loading) return;
     setState(() => _loading = true);
     try {
