@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/account/data/repositories/account_repository.dart';
 import 'package:musivest/features/auth/data/datasources/supabase_auth_provider.dart';
+import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
 import 'package:musivest/features/investment/data/cache/user_track_investments_cache.dart';
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
@@ -263,6 +264,7 @@ class _OrderFormState extends State<_OrderForm> {
         amount: amount,
       );
       UserTrackInvestmentsCache.instance.invalidate();
+      TastemakerScoresCache.instance.invalidate();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

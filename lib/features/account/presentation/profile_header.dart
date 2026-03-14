@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 
 class ProfileHeader extends StatelessWidget {
-  const ProfileHeader({super.key, required this.user});
+  const ProfileHeader({
+    super.key,
+    required this.user,
+    this.tastemakerScore = defaultTastemakerScore,
+  });
 
   final AppUser user;
+  final int tastemakerScore;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +26,10 @@ class ProfileHeader extends StatelessWidget {
             const ProfileAvatar(size: AvatarSize.medium),
             Positioned(
               right: 0,
-              child: ScoreBadge(score: '2.7', badgeSize: ScoreBadgeSize.small),
+              child: ScoreBadge(
+                score: tastemakerScore,
+                badgeSize: ScoreBadgeSize.small,
+              ),
             ),
           ],
         ),

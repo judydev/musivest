@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/wallet_value.dart';
-import 'package:musivest/features/investment/data/cache/user_track_investments_cache.dart';
+import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
 import 'package:musivest/features/investment/data/repositories/popularity_repository.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/investment_amount.dart';
@@ -22,8 +23,8 @@ class InvestmentMainPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<TrackInvestments>>(
-      future: UserTrackInvestmentsCache.instance.getOrFetch(),
+    return FutureBuilder<TastemakerScoresResult>(
+      future: TastemakerScoresCache.instance.getOrFetch(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -37,17 +38,30 @@ class InvestmentMainPage extends StatelessWidget {
             ),
           );
         }
-        final list = snapshot.data ?? [];
-        return _InvestmentMainPageContent(trackInvestmentsList: list);
+        final data = snapshot.data;
+        final list = data?.trackInvestmentsList ?? [];
+        final trackScores = data?.scores ?? [];
+        final trackPercentChanges = data?.percentChanges ?? [];
+        return _InvestmentMainPageContent(
+          trackInvestmentsList: list,
+          trackScores: trackScores,
+          trackPercentChanges: trackPercentChanges,
+        );
       },
     );
   }
 }
 
 class _InvestmentMainPageContent extends StatefulWidget {
-  const _InvestmentMainPageContent({required this.trackInvestmentsList});
+  const _InvestmentMainPageContent({
+    required this.trackInvestmentsList,
+    required this.trackScores,
+    required this.trackPercentChanges,
+  });
 
   final List<TrackInvestments> trackInvestmentsList;
+  final List<int> trackScores;
+  final List<double> trackPercentChanges;
 
   @override
   State<_InvestmentMainPageContent> createState() => _InvestmentMainPageContentState();
@@ -69,20 +83,15 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
     super.dispose();
   }
 
-  void _onTrackTap(BuildContext context, TrackInvestments trackInvestments) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => _TrackViewPage(
-          key: ValueKey(trackInvestments.id),
-          trackInvestments: trackInvestments,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final list = widget.trackInvestmentsList;
+    final trackScores = widget.trackScores;
+    final trackPercentChanges = widget.trackPercentChanges;
+    final avgScore = trackScores.isEmpty
+      ? defaultTastemakerScore
+      : (trackScores.reduce((a, b) => a + b) / trackScores.length).round();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Investment'),
@@ -95,81 +104,102 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
         ),
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SizedBox(
-              height: 240,
-              width: double.infinity,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  const horizontalPadding = 16.0;
-                  const stackHeight = 240.0;
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: 240,
+                  width: double.infinity,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const horizontalPadding = 16.0;
+                      const stackHeight = 240.0;
 
-                  final avatarSize = AvatarSize.large;
-                  final avatarDiameter = avatarSize.radius * 2; // 192
-                  const gapAfterAvatar = 12.0;
+                      final avatarSize = AvatarSize.large;
+                      final avatarDiameter = avatarSize.radius * 2; // 192
+                      const gapAfterAvatar = 12.0;
 
-                  // Content zone for badges: from (padding + avatar + gap) to (width - padding)
-                  final badgeZoneStart =
-                      horizontalPadding + avatarDiameter + gapAfterAvatar;
+                      final badgeZoneStart =
+                          horizontalPadding + avatarDiameter + gapAfterAvatar;
+                      const scoreBadgeSize = 72.0;
+                      final scoreLeft = badgeZoneStart - scoreBadgeSize;
+                      final avatarTop = (stackHeight - avatarDiameter) / 2;
+                      const scoreTop = 20.0;
 
-                  // Three badges distributed evenly (by center)
-                  const scoreBadgeSize = 72.0;
-
-                  final scoreLeft =
-                      badgeZoneStart - scoreBadgeSize;
-
-                  // Vertical: avatar centered; badges in top / middle / lower third
-                  final avatarTop =
-                      (stackHeight - avatarDiameter) / 2;
-                  const scoreTop = 20.0;
-
-                  return Stack(
-                    clipBehavior: Clip.none,
+                      return Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            top: avatarTop,
+                            child: const ProfileAvatar(size: AvatarSize.large),
+                          ),
+                          Positioned(
+                            left: scoreLeft,
+                            top: scoreTop,
+                            child: ScoreBadge(score: avgScore),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
                     children: [
-                      Positioned(
-                        top: avatarTop,
-                        child: const ProfileAvatar(size: AvatarSize.large),
+                      _TrackListTab(
+                        trackInvestmentsList: list,
+                        trackScores: trackScores,
+                        trackPercentChanges: trackPercentChanges,
                       ),
-                      Positioned(
-                        left: scoreLeft,
-                        top: scoreTop,
-                        child: const ScoreBadge(score: '2.7'),
+                      _MyAnalyticsTab(
+                        trackInvestmentsList: list,
+                        trackPercentChanges: trackPercentChanges,
                       ),
                     ],
-                  );
-                },
-              ),
-            ),
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _TrackListTab(
-                    trackInvestmentsList: list,
-                    onTrackTap: _onTrackTap,
                   ),
-                  _MyAnalyticsTab(trackInvestmentsList: list),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
   }
 }
 
 class _TrackListTab extends StatelessWidget {
   const _TrackListTab({
     required this.trackInvestmentsList,
-    required this.onTrackTap,
+    required this.trackScores,
+    required this.trackPercentChanges,
   });
 
   final List<TrackInvestments> trackInvestmentsList;
-  final void Function(BuildContext context, TrackInvestments trackInvestments) onTrackTap;
+  final List<int> trackScores;
+  final List<double> trackPercentChanges;
+
+  void _onTrackTap(
+    BuildContext context,
+    TrackInvestments trackInvestments,
+    int index,
+  ) {
+    final totalAmount = trackInvestments.trackInvestments.fold<double>(
+      0,
+      (sum, ti) => sum + ti.investmentAmount,
+    );
+    final percentChange =
+        index < trackPercentChanges.length ? trackPercentChanges[index] : defaultPercentChange;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => _TrackDetailsView(
+          key: ValueKey(trackInvestments.id),
+          trackInvestments: trackInvestments,
+          amount: totalAmount,
+          percentChange: percentChange,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -192,7 +222,11 @@ class _TrackListTab extends StatelessWidget {
       itemBuilder: (context, index) {
         return _TrackListCard(
           trackInvestments: trackInvestmentsList[index],
-          onTap: () => onTrackTap(context, trackInvestmentsList[index]),
+          score: index < trackScores.length ? trackScores[index] : defaultTastemakerScore,
+          percentChange: index < trackPercentChanges.length
+              ? trackPercentChanges[index]
+              : defaultPercentChange,
+          onTap: () => _onTrackTap(context, trackInvestmentsList[index], index),
         );
       },
     );
@@ -202,10 +236,14 @@ class _TrackListTab extends StatelessWidget {
 class _TrackListCard extends StatelessWidget {
   const _TrackListCard({
     required this.trackInvestments,
+    required this.score,
+    required this.percentChange,
     required this.onTap,
   });
 
   final TrackInvestments trackInvestments;
+  final int score;
+  final double percentChange;
   final VoidCallback onTap;
 
   @override
@@ -257,15 +295,16 @@ class _TrackListCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           InvestmentAmount(
-                            amount: _formatAmount(
-                              trackInvestments.trackInvestments.fold<double>(
-                                0,
-                                (sum, ti) => sum + ti.investmentAmount,
-                              ),
+                            amount: trackInvestments.trackInvestments.fold<double>(
+                              0,
+                              (sum, ti) => sum + ti.investmentAmount,
                             ),
-                            percentChange: '+0%',
+                            percentChange: percentChange,
                           ),
-                          ScoreBadge(score: '—', badgeSize: ScoreBadgeSize.medium),
+                          ScoreBadge(
+                            score: score,
+                            badgeSize: ScoreBadgeSize.medium,
+                          ),
                         ],
                       ),
                     ),
@@ -317,9 +356,13 @@ class _ArtworkImage extends StatelessWidget {
 }
 
 class _MyAnalyticsTab extends StatelessWidget {
-  const _MyAnalyticsTab({required this.trackInvestmentsList});
+  const _MyAnalyticsTab({
+    required this.trackInvestmentsList,
+    required this.trackPercentChanges,
+  });
 
   final List<TrackInvestments> trackInvestmentsList;
+  final List<double> trackPercentChanges;
 
   @override
   Widget build(BuildContext context) {
@@ -331,19 +374,17 @@ class _MyAnalyticsTab extends StatelessWidget {
       ),
     );
 
+    final avgPercentChange = trackPercentChanges.isEmpty
+        ? defaultPercentChange
+        : trackPercentChanges.reduce((a, b) => a + b) / trackPercentChanges.length;
+    final percentChangeStr = trackPercentChanges.isEmpty
+        ? '—'
+        : '${avgPercentChange >= 0 ? '+' : ''}${avgPercentChange.toStringAsFixed(2)}%';
+
     return FutureBuilder<List<ChartPoint>>(
       future: PopularityRepository().getAveragePopularityForCurrentUser(),
       builder: (context, snapshot) {
         final points = snapshot.data ?? [];
-        String percentChangeStr = '—';
-        if (points.length >= 2) {
-          final first = points.first.amount;
-          final last = points.last.amount;
-          if (first != 0) {
-            final pct = (last - first) / first * 100;
-            percentChangeStr = '${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(2)}%';
-          }
-        }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -367,27 +408,22 @@ class _MyAnalyticsTab extends StatelessWidget {
   }
 }
 
-class _TrackViewPage extends StatelessWidget {
-  const _TrackViewPage({super.key, required this.trackInvestments});
+class _TrackDetailsView extends StatelessWidget {
+  const _TrackDetailsView({
+    super.key,
+    required this.trackInvestments,
+    required this.amount,
+    required this.percentChange,
+  });
 
   final TrackInvestments trackInvestments;
+  final double amount;
+  final double percentChange;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final track = trackInvestments.track;
-    final totalAmount = trackInvestments.trackInvestments.fold<double>(
-      0,
-      (sum, ti) => sum + ti.investmentAmount,
-    );
-    String formatAmount(double amount) {
-      if (amount >= 1000) {
-        final k = amount / 1000;
-        return k == k.roundToDouble() ? '\$${k.toInt()}k' : '\$${k.toStringAsFixed(1)}k';
-      }
-      return '\$${amount.toStringAsFixed(0)}';
-    }
-    final amountStr = formatAmount(totalAmount);
 
     return Scaffold(
       appBar: AppBar(
@@ -410,7 +446,7 @@ class _TrackViewPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     mainAxisSize: MainAxisSize.max,
                     children: [
-                      ScoreBadge(score: '5.2', badgeSize: ScoreBadgeSize.medium),
+                      ScoreBadge(score: 52, badgeSize: ScoreBadgeSize.medium),
                       Text(
                         track.trackName,
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -431,8 +467,8 @@ class _TrackViewPage extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
                         child: InvestmentAmount(
-                          amount: amountStr,
-                          percentChange: '+75.09%',
+                          amount: amount,
+                          percentChange: percentChange,
                         ),
                       ),
                     ],
@@ -443,7 +479,7 @@ class _TrackViewPage extends StatelessWidget {
             const SizedBox(height: 24),
             Expanded(
               child: FutureBuilder<List<ChartPoint>>(
-                future: PopularityRepository().getPopularityPoints(track.id),
+                future: PopularityRepository().getTrackPopularityPoints(track.id),
                 builder: (context, snapshot) {
                   final points = snapshot.data ?? [];
                   return LayoutBuilder(

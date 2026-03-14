@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:musivest/features/feed/data/cache/home_page_cache.dart';
+import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
+import 'package:musivest/features/investment/data/cache/track_popularity_cache.dart';
+import 'package:musivest/features/investment/data/cache/user_track_investments_cache.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import '../../domain/datasources/auth_provider_interface.dart';
 import '../../domain/entities/app_user.dart';
 
@@ -113,6 +116,10 @@ class SupabaseAuthProvider implements IAuthProvider {
     if (user == null) {
       _cachedAppUser = null;
       _authStateController.add(null);
+      HomePageCache.instance.invalidate();
+      UserTrackInvestmentsCache.instance.invalidate();
+      TrackPopularityCache.instance.invalidate();
+      TastemakerScoresCache.instance.invalidate();
       return;
     }
     final appUser = await _fetchAppUser(user);
@@ -122,10 +129,10 @@ class SupabaseAuthProvider implements IAuthProvider {
 
   Future<AppUser> _fetchAppUser(User user) async {
     final row = await _client
-        .from('users')
-        .select('username, avatar_url, is_artist')
-        .eq('id', user.id)
-        .maybeSingle();
+      .from('users')
+      .select('username, avatar_url, is_artist')
+      .eq('id', user.id)
+      .maybeSingle();
     return AppUser(
       id: user.id,
       username: row?['username'] as String?,

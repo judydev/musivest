@@ -16,7 +16,7 @@ class PopularityRepository {
   final UserTrackInvestmentsCache _userTrackInvestmentsCache;
 
   /// Fetches popularity data points for a single track.
-  Future<List<ChartPoint>> getPopularityPoints(String trackId) async {
+  Future<List<ChartPoint>> getTrackPopularityPoints(String trackId) async {
     return _datasource.getPopularityPoints(trackId);
   }
 

@@ -37,7 +37,7 @@ class TrackPopularityCache {
       return entry.value;
     }
 
-    final result = await _repository.getPopularityPoints(trackId);
+    final result = await _repository.getTrackPopularityPoints(trackId);
     _cache.remove(trackId);
     _accessOrder.remove(trackId);
     _evictIfNeeded();

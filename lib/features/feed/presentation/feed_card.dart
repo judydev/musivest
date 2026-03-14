@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
-import 'package:musivest/features/charts/domain/services/chart_service.dart';
+import 'package:musivest/features/investment/data/cache/track_popularity_cache.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
+import 'package:musivest/features/investment/presentation/line_chart.dart';
+import 'package:musivest/features/investment/domain/services/investment_service.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/invest_button.dart';
 import 'package:video_player/video_player.dart';
-
-final _chartService = ChartService();
 
 class FeedCard extends StatelessWidget {
   const FeedCard({
@@ -82,10 +82,22 @@ class FeedCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _FeedStat(label: 'Investments', value: '$investments'),
-                FutureBuilder<double>(
-                  future: _chartService.getPercentChange(),
+                FutureBuilder<List<ChartPoint>>(
+                  future: TrackPopularityCache.instance.getOrFetch(track.id),
                   builder: (context, snapshot) {
-                    final data = snapshot.data;
+                    double? data;
+                    if (snapshot.hasData && snapshot.data!.length >= 2) {
+                      final points = snapshot.data!;
+                      final first = points.first.amount;
+                      final last = points.last.amount;
+                      if (first != 0) {
+                        data = InvestmentService()
+                            .calculateTrackPopularityChangePercentage(
+                          currentPopularity: last,
+                          entryPopularity: first,
+                        );
+                      }
+                    }
                     final value = data == null
                         ? '—'
                         : '${data >= 0 ? '+' : ''}${data.toStringAsFixed(2)}%';

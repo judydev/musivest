@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/account_settings_page.dart';
+import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/profile_header.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/auth/domain/repositories/auth_repository_interface.dart';
 import 'package:musivest/features/auth/presentation/view/auth_view.dart';
 import 'package:musivest/features/auth/presentation/viewmodel/auth_view_model.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
+import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 
@@ -45,7 +47,7 @@ class _AnonymousAccountPrompt extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const _AccountAvatar(),
+            const ProfileAvatar(size: AvatarSize.medium),
             const SizedBox(height: 16),
             Text(
               'Anonymous user',
@@ -116,26 +118,49 @@ class _SignedInAccountView extends StatefulWidget {
 
 class _SignedInAccountViewState extends State<_SignedInAccountView> {
   late final Future<
-      ({List<TrackInvestments> items, Map<String, int> investorCounts})>
-      _dataFuture = _loadAccountData();
+      ({
+        List<TrackInvestments> items,
+        Map<String, int> investorCounts,
+        int avgTastemakerScore,
+      })> _dataFuture = _loadAccountData();
 
-  Future<({List<TrackInvestments> items, Map<String, int> investorCounts})>
-      _loadAccountData() async {
-    final repo = InvestmentRepository();
-    final allItems = await repo.getTrackInvestmentsByUserId(null);
+  Future<
+      ({
+        List<TrackInvestments> items,
+        Map<String, int> investorCounts,
+        int avgTastemakerScore,
+      })> _loadAccountData() async {
+    final tastemakerData = await TastemakerScoresCache.instance.getOrFetch();
+    final allItems = tastemakerData.trackInvestmentsList;
     final items = allItems
         .where((ti) => ti.trackInvestments.isNotEmpty)
         .take(5)
         .toList();
     final trackIds = items.map((ti) => ti.track.id).toList();
+
+    final repo = InvestmentRepository();
     final investorCounts = await repo.getInvestorCountsByTrackIds(trackIds);
-    return (items: items, investorCounts: investorCounts);
+
+    final scores = tastemakerData.scores;
+    final avgTastemakerScore = scores.isEmpty
+        ? 75
+        : (scores.reduce((a, b) => a + b) / scores.length).round();
+
+    return (
+      items: items,
+      investorCounts: investorCounts,
+      avgTastemakerScore: avgTastemakerScore,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<
-        ({List<TrackInvestments> items, Map<String, int> investorCounts})>(
+        ({
+          List<TrackInvestments> items,
+          Map<String, int> investorCounts,
+          int avgTastemakerScore,
+        })>(
       future: _dataFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -160,6 +185,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
         final data = snapshot.data;
         final items = data?.items ?? [];
         final investorCounts = data?.investorCounts ?? {};
+        final avgTastemakerScore = data?.avgTastemakerScore ?? 75;
         return Scaffold(
           appBar: AppBar(
             title: const Text('My Account'),
@@ -179,7 +205,10 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProfileHeader(user: widget.user),
+              ProfileHeader(
+                user: widget.user,
+                tastemakerScore: avgTastemakerScore,
+              ),
               Expanded(
                 child: items.isEmpty
                     ? Center(
@@ -213,20 +242,3 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
   }
 }
 
-class _AccountAvatar extends StatelessWidget {
-  const _AccountAvatar();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return CircleAvatar(
-      radius: 48,
-      backgroundColor: theme.colorScheme.primaryContainer,
-      child: Icon(
-        Icons.person,
-        size: 48,
-        color: theme.colorScheme.onPrimaryContainer,
-      ),
-    );
-  }
-}
