@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:musivest/core/cache/cache_manager.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/community/data/repositories/follow_repository.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
+import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Caches home page data (bundle + mutual connections). Uses LRU eviction.
@@ -39,8 +42,16 @@ class HomePageCache {
           loadFakeDataBundle(),
           _followRepository.getMutualConnections(),
         ]);
+        final bundle = results[0] as FakeDataBundle;
+        final shuffledTracks = List<TrackInvestments>.from(bundle.trackInvestmentsList)
+          ..shuffle(Random());
         return (
-          bundle: results[0] as FakeDataBundle,
+          bundle: FakeDataBundle(
+            fakeUsers: bundle.fakeUsers,
+            fakeArtists: bundle.fakeArtists,
+            fakeWorks: bundle.fakeWorks,
+            trackInvestmentsList: shuffledTracks,
+          ),
           mutualConnections: results[1] as List<AppUser>,
         );
       },

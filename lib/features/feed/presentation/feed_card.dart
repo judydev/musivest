@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/investment/data/cache/track_popularity_cache.dart';
@@ -135,6 +136,8 @@ class _TrackMedia extends StatefulWidget {
 
 class _TrackMediaState extends State<_TrackMedia> {
   VideoPlayerController? _controller;
+  AudioPlayer? _audioPlayer;
+  PlayerState _audioState = PlayerState.stopped;
 
   @override
   void initState() {
@@ -142,13 +145,31 @@ class _TrackMediaState extends State<_TrackMedia> {
     if (widget.track.videoAssetPath.isNotEmpty) {
       _controller = VideoPlayerController.asset(widget.track.videoAssetPath)
         ..initialize().then((_) => setState(() {}));
+    } else if (widget.track.autoAssetPath.isNotEmpty) {
+      _audioPlayer = AudioPlayer()
+        ..onPlayerStateChanged.listen((state) {
+          if (mounted) setState(() => _audioState = state);
+        });
     }
   }
 
   @override
   void dispose() {
     _controller?.dispose();
+    _audioPlayer?.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleAudio() async {
+    if (_audioPlayer == null || widget.track.autoAssetPath.isEmpty) return;
+    final path = widget.track.autoAssetPath.startsWith('assets/')
+        ? widget.track.autoAssetPath.substring(7)
+        : widget.track.autoAssetPath;
+    if (_audioState == PlayerState.playing) {
+      await _audioPlayer!.pause();
+    } else {
+      await _audioPlayer!.play(AssetSource(path));
+    }
   }
 
   @override
@@ -193,21 +214,52 @@ class _TrackMediaState extends State<_TrackMedia> {
       );
     }
 
-    // When no video, show Spotify artwork (artworkUrl) or artist image as fallback
+    // When no video, show cover art (artworkUrl or artist image as fallback)
     final imageUrl = widget.track.artworkUrl.isNotEmpty
         ? widget.track.artworkUrl
         : (widget.track.artistImageUrl.isNotEmpty
             ? widget.track.artistImageUrl
             : null);
+    final hasAudio = widget.track.autoAssetPath.isNotEmpty;
+
     return AspectRatio(
       aspectRatio: 1,
-      child: imageUrl != null
-          ? Image.network(
-              imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _mediaFallback(theme),
-            )
-          : _mediaFallback(theme),
+      child: Stack(
+        fit: StackFit.expand,
+        alignment: Alignment.center,
+        children: [
+          imageUrl != null
+              ? Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => _mediaFallback(theme),
+                )
+              : _mediaFallback(theme),
+          if (hasAudio)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _toggleAudio,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _audioState == PlayerState.playing
+                          ? Icons.pause
+                          : Icons.play_arrow,
+                      color: Colors.white,
+                      size: 48,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

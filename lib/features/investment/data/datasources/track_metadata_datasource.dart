@@ -39,6 +39,7 @@ class TrackMetadataDatasource {
         artistImageUrl: '',
         youtubeUrl: (t['youtubeUrl'] as String?) ?? '',
         videoAssetPath: (t['videoAssetPath'] as String?) ?? '',
+        autoAssetPath: (t['autoAssetPath'] as String?) ?? '',
         popularity: 50,
       );
     }

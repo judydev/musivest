@@ -133,6 +133,7 @@ Future<FakeDataBundle> _loadFakeDataBundleImpl() async {
       artistImageUrl: artistImageUrl,
       youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
       videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
+      autoAssetPath: (trackMap['autoAssetPath'] as String?) ?? '',
       popularity: 40 + (i % 30), // base for % growth vs Spotify current (0-100)
     );
 
@@ -217,6 +218,7 @@ Future<TrackInvestments> loadTrackInvestments() async {
       artistImageUrl: artistImageUrl,
       youtubeUrl: (trackMap['youtubeUrl'] as String?) ?? '',
       videoAssetPath: (trackMap['videoAssetPath'] as String?) ?? '',
+      autoAssetPath: (trackMap['autoAssetPath'] as String?) ?? '',
       popularity: 45,
     );
 
