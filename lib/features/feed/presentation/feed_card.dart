@@ -193,13 +193,19 @@ class _TrackMediaState extends State<_TrackMedia> {
       );
     }
 
+    // When no video, show Spotify artwork (artworkUrl) or artist image as fallback
+    final imageUrl = widget.track.artworkUrl.isNotEmpty
+        ? widget.track.artworkUrl
+        : (widget.track.artistImageUrl.isNotEmpty
+            ? widget.track.artistImageUrl
+            : null);
     return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: widget.track.artworkUrl.isNotEmpty
+      aspectRatio: 1,
+      child: imageUrl != null
           ? Image.network(
-              widget.track.artworkUrl,
+              imageUrl,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _mediaFallback(theme),
+              errorBuilder: (_, __, ___) => _mediaFallback(theme),
             )
           : _mediaFallback(theme),
     );

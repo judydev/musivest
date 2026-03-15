@@ -1,53 +1,410 @@
 [
-  {"id": "money-trees", "trackName": "Money Trees", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "kendrick-lamar"},
-  {"id": "dracula", "trackName": "Dracula", "artworkUrl": "", "videoAssetPath": "assets/media/dracula.mp4", "spotifyUrl": "", "artistId": "tame-impala"},
-  {"id": "end-of-beginning", "trackName": "End of Beginning", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "djo"},
-  {"id": "stateside-remix", "trackName": "Stateside Remix", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "pinkpantheress-zara-larsson"},
-  {"id": "nice-to-each-other", "trackName": "Nice To Each Other", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "olivia-dean"},
-  {"id": "just-the-way-you-are", "trackName": "Just The Way You Are", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "mall-grab"},
-  {"id": "raindance", "trackName": "Raindance", "artworkUrl": "", "videoAssetPath": "assets/media/raindance.mov", "spotifyUrl": "", "artistId": "dave-tems"},
-  {"id": "made-it-on-your-own", "trackName": "Made It On Your Own", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "yeat-esdeekid"},
-  {"id": "good-flirts", "trackName": "Good Flirts", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "baby-keem-kendrick-lamar"},
-  {"id": "distant-lover", "trackName": "Distant Lover", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "marvin-gaye"},
-  {"id": "sienna", "trackName": "Sienna", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "the-marias"},
-  {"id": "iloveitiloveit", "trackName": "iloveitiloveit", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "bella-kay"},
-  {"id": "share-the-house", "trackName": "Share The House", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "ewan-mcvicar"},
-  {"id": "dying-for-you", "trackName": "Dying For You", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "charli-xcx"},
-  {"id": "choosing-texas", "trackName": "Choosing Texas", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "ella-langley"},
-  {"id": "go", "trackName": "Go", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "blackpink"},
-  {"id": "my-maker", "trackName": "My Maker", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "snail-mail"},
-  {"id": "ill-change-for-you", "trackName": "I'll Change For You", "artworkUrl": "", "videoAssetPath": "assets/media/ill-change-for-you.mov", "spotifyUrl": "", "artistId": "mitski"},
-  {"id": "favourite", "trackName": "Favourite", "artworkUrl": "", "videoAssetPath": "assets/media/favourite.mov", "spotifyUrl": "", "artistId": "fontaines-dc"},
-  {"id": "security", "trackName": "Security", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "amyl-and-the-sniffers"},
-  {"id": "pencil-full-of-lead", "trackName": "Pencil Full of Lead", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "paolo-nutini"},
-  {"id": "other-side", "trackName": "other side", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "brent-faiyaz"},
-  {"id": "corner-of-my-eye", "trackName": "Corner of my eye", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "floating-points"},
-  {"id": "where-do-we-go", "trackName": "Where Do We Go", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "ayra-starr"},
-  {"id": "nakupenda", "trackName": "Nakupenda", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "txc-davido-shoday"},
-  {"id": "my-darling", "trackName": "My Darling", "artworkUrl": "", "videoAssetPath": "assets/media/my-darling.mov", "spotifyUrl": "", "artistId": "chella"},
-  {"id": "focus", "trackName": "Focus", "artworkUrl": "", "videoAssetPath": "assets/media/focus.mov", "spotifyUrl": "", "artistId": "hearts2hearts"},
-  {"id": "bang-bang", "trackName": "Bang Bang", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "ive"},
-  {"id": "posso-ate-nar-te-da-flores", "trackName": "Posso Ate Nar Te Da Flores", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "dj-japa-nk"},
-  {"id": "dano", "trackName": "daño", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "peso-pluma"},
-  {"id": "parisienne", "trackName": "Parisienne", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "gims-la-mano-19"},
-  {"id": "havent-you-heard", "trackName": "Haven't You Heard", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "patrice-rushen"},
-  {"id": "vamonos", "trackName": "vamonos", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "elkin-nelson"},
-  {"id": "love-on-your-side", "trackName": "Love On Your Side", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "thompson-twins"},
-  {"id": "why", "trackName": "Why", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "the-viceroys"},
-  {"id": "be-that-easy", "trackName": "Be That Easy", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "sade"},
-  {"id": "come-to-me", "trackName": "Come To Me", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "bjork"},
-  {"id": "manchild", "trackName": "Manchild", "artworkUrl": "", "videoAssetPath": "assets/media/manchild.mov", "spotifyUrl": "", "artistId": "neneh-cherry"},
-  {"id": "be-by-you", "trackName": "Be by You", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "luke-combs"},
-  {"id": "im-cake", "trackName": "I'm Cake", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "confidence-man"},
-  {"id": "delete", "trackName": "Delete", "artworkUrl": "", "videoAssetPath": "assets/media/delete.mov", "spotifyUrl": "", "artistId": "ninajirachi"},
-  {"id": "monsoon", "trackName": "Monsoon", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "emma-louise-flume"},
-  {"id": "talk-to-you", "trackName": "Talk To You", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "anotr"},
-  {"id": "dread", "trackName": "Dread", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "a-g-cook"},
-  {"id": "remember-remember", "trackName": "Remember, Remember", "artworkUrl": "", "videoAssetPath": "assets/media/remember-remember.mov", "spotifyUrl": "", "artistId": "ledbyher"},
-  {"id": "love-at-first-sight", "trackName": "Love at First Sight", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "kylie-minogue"},
-  {"id": "drop-the-pressure", "trackName": "Drop The Pressure", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "mylo"},
-  {"id": "i-heard", "trackName": "I Heard", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "young-fathers"},
-  {"id": "smoke", "trackName": "Smoke", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "brian-fallon"},
-  {"id": "things-we-do-for-love", "trackName": "Things We Do For Love", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "sticky"},
-  {"id": "answer-love-myself", "trackName": "Answer: Love Myself", "artworkUrl": "", "videoAssetPath": "", "spotifyUrl": "", "artistId": "bts"}
+  {
+    "id": "money-trees",
+    "trackName": "Money Trees",
+    "artworkUrl": "https://coverartarchive.org/release/48415b02-026d-49e8-8daf-e0c6c0e6836f/14859877175-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "https://open.spotify.com/track/4S3rpZ2pE4gThSEiPXeiSq",
+    "artistId": "kendrick-lamar"
+  },
+  {
+    "id": "dracula",
+    "trackName": "Dracula",
+    "artworkUrl": "https://coverartarchive.org/release/9e804258-be6e-4911-8b04-8cf89f65e104/44401071204-500.jpg",
+    "videoAssetPath": "assets/media/dracula.mp4",
+    "spotifyUrl": "",
+    "artistId": "tame-impala"
+  },
+  {
+    "id": "end-of-beginning",
+    "trackName": "End of Beginning",
+    "artworkUrl": "https://coverartarchive.org/release/0c73a571-e88d-4c2c-96ab-32dca9bc0ce9/39422373200-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "djo"
+  },
+  {
+    "id": "stateside-remix",
+    "trackName": "Stateside Remix",
+    "artworkUrl": "https://coverartarchive.org/release/51bbab2b-3d3f-466a-ac25-47fb9dcea3cc/31717264078-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "pinkpantheress-zara-larsson"
+  },
+  {
+    "id": "nice-to-each-other",
+    "trackName": "Nice To Each Other",
+    "artworkUrl": "https://coverartarchive.org/release/b66abcbc-2fca-4f19-a4a9-93ae3ee65365/43275882805-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "olivia-dean"
+  },
+  {
+    "id": "just-the-way-you-are",
+    "trackName": "Just The Way You Are",
+    "artworkUrl": "https://coverartarchive.org/release/bbe9f48f-ef7d-430f-80f5-cd5aab9a5b77/44343742665-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "mall-grab"
+  },
+  {
+    "id": "raindance",
+    "trackName": "Raindance",
+    "artworkUrl": "https://coverartarchive.org/release/2004f952-58d6-4f8e-8b4e-ee61f3e13f11/44062717571-500.jpg",
+    "videoAssetPath": "assets/media/raindance.mov",
+    "spotifyUrl": "",
+    "artistId": "dave-tems"
+  },
+  {
+    "id": "made-it-on-your-own",
+    "trackName": "Made It On Your Own",
+    "artworkUrl": "https://coverartarchive.org/release/1b5b1480-61bc-4217-bc90-271327373e75/38109560741-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "yeat-esdeekid"
+  },
+  {
+    "id": "good-flirts",
+    "trackName": "Good Flirts",
+    "artworkUrl": "https://coverartarchive.org/release/7dc1bb4e-d817-4bac-965e-5a182591ae10/44477470449-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "baby-keem-kendrick-lamar"
+  },
+  {
+    "id": "distant-lover",
+    "trackName": "Distant Lover",
+    "artworkUrl": "https://coverartarchive.org/release/21cf4da2-8b30-4acd-b69a-87da9fa76227/29991413192-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "marvin-gaye"
+  },
+  {
+    "id": "sienna",
+    "trackName": "Sienna",
+    "artworkUrl": "https://coverartarchive.org/release/e0b4c71a-cabe-4f9d-b235-97eb53b4d3c0/41861634210-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "the-marias"
+  },
+  {
+    "id": "iloveitiloveit",
+    "trackName": "iloveitiloveit",
+    "artworkUrl": "",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "bella-kay"
+  },
+  {
+    "id": "share-the-house",
+    "trackName": "Share The House",
+    "artworkUrl": "https://coverartarchive.org/release/64bfea34-dc6a-4739-86a1-34a8b500cae0/44474077327-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "ewan-mcvicar"
+  },
+  {
+    "id": "dying-for-you",
+    "trackName": "Dying For You",
+    "artworkUrl": "https://coverartarchive.org/release/7640b572-9a9e-4e6d-8e15-6b77da5775bd/44372491462-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "charli-xcx"
+  },
+  {
+    "id": "choosing-texas",
+    "trackName": "Choosing Texas",
+    "artworkUrl": "https://coverartarchive.org/release/9cd8ebb9-935f-4963-8e36-568e9da9d4ff/43318692472-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "ella-langley"
+  },
+  {
+    "id": "go",
+    "trackName": "Go",
+    "artworkUrl": "https://coverartarchive.org/release/677293b7-d144-47b8-b4aa-1d8d41aa3312/44503834511-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "blackpink"
+  },
+  {
+    "id": "my-maker",
+    "trackName": "My Maker",
+    "artworkUrl": "https://coverartarchive.org/release/88962e25-07b0-4390-91f5-2077bd549980/44492978826-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "snail-mail"
+  },
+  {
+    "id": "ill-change-for-you",
+    "trackName": "I'll Change For You",
+    "artworkUrl": "https://coverartarchive.org/release/7e62bbfe-0a59-48ec-a683-4308268fe54e/44469087883-500.jpg",
+    "videoAssetPath": "assets/media/ill-change-for-you.mov",
+    "spotifyUrl": "",
+    "artistId": "mitski"
+  },
+  {
+    "id": "favourite",
+    "trackName": "Favourite",
+    "artworkUrl": "https://coverartarchive.org/release/a83782b8-c44d-4aab-9093-2076b5696375/42135054899-500.jpg",
+    "videoAssetPath": "assets/media/favourite.mov",
+    "spotifyUrl": "",
+    "artistId": "fontaines-dc"
+  },
+  {
+    "id": "security",
+    "trackName": "Security",
+    "artworkUrl": "https://coverartarchive.org/release/b3481667-3390-4ca4-97d2-0b3eb4412fe4/42178035866-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "amyl-and-the-sniffers"
+  },
+  {
+    "id": "pencil-full-of-lead",
+    "trackName": "Pencil Full of Lead",
+    "artworkUrl": "https://coverartarchive.org/release/9f0944a3-d7ae-45d5-ac26-e90aac7dce33/40757478767-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "paolo-nutini"
+  },
+  {
+    "id": "other-side",
+    "trackName": "other side",
+    "artworkUrl": "https://coverartarchive.org/release/76b65039-eae9-4d76-bd4e-b38795481411/44382093118-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "brent-faiyaz"
+  },
+  {
+    "id": "corner-of-my-eye",
+    "trackName": "Corner of my eye",
+    "artworkUrl": "https://coverartarchive.org/release/e1d12c28-d09d-4946-a8ed-d17bc6cf142d/43722911353-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "floating-points"
+  },
+  {
+    "id": "where-do-we-go",
+    "trackName": "Where Do We Go",
+    "artworkUrl": "https://coverartarchive.org/release/5939e426-6844-40ea-8155-b3b17e0a7fda/44525898333-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "ayra-starr"
+  },
+  {
+    "id": "nakupenda",
+    "trackName": "Nakupenda",
+    "artworkUrl": "https://coverartarchive.org/release/edc4aece-9ed2-40bf-a1ae-e25f21b0213b/35318013530-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "txc-davido-shoday"
+  },
+  {
+    "id": "my-darling",
+    "trackName": "My Darling",
+    "artworkUrl": "",
+    "videoAssetPath": "assets/media/my-darling.mov",
+    "spotifyUrl": "",
+    "artistId": "chella"
+  },
+  {
+    "id": "focus",
+    "trackName": "Focus",
+    "artworkUrl": "https://coverartarchive.org/release/5d6834bb-c369-4989-a75d-df29333bdb9b/43343518304-500.jpg",
+    "videoAssetPath": "assets/media/focus.mov",
+    "spotifyUrl": "",
+    "artistId": "hearts2hearts"
+  },
+  {
+    "id": "bang-bang",
+    "trackName": "Bang Bang",
+    "artworkUrl": "https://coverartarchive.org/release/1a8054ff-5910-426b-9171-68029dca18ba/44436916953-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "ive"
+  },
+  {
+    "id": "posso-ate-nar-te-da-flores",
+    "trackName": "Posso Ate Nar Te Da Flores",
+    "artworkUrl": "",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "dj-japa-nk"
+  },
+  {
+    "id": "dano",
+    "trackName": "da\u00f1o",
+    "artworkUrl": "https://coverartarchive.org/release/ad62a153-21d7-4131-b025-f1341e7f2891/44017318874-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "peso-pluma"
+  },
+  {
+    "id": "parisienne",
+    "trackName": "Parisienne",
+    "artworkUrl": "https://coverartarchive.org/release/5d29b770-6537-49eb-98ba-0c5235a5c662/43338716905-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "gims-la-mano-19"
+  },
+  {
+    "id": "havent-you-heard",
+    "trackName": "Haven't You Heard",
+    "artworkUrl": "https://coverartarchive.org/release/04f82235-ceba-4359-a023-c0c91ceb70f6/24047749145-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "patrice-rushen"
+  },
+  {
+    "id": "vamonos",
+    "trackName": "vamonos",
+    "artworkUrl": "https://coverartarchive.org/release/13104cee-1bef-4243-b92c-7be07c645cfd/19745920043-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "elkin-nelson"
+  },
+  {
+    "id": "love-on-your-side",
+    "trackName": "Love On Your Side",
+    "artworkUrl": "https://coverartarchive.org/release/340cbd5a-c377-4ab9-bad7-abcb9236439e/27188163107-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "thompson-twins"
+  },
+  {
+    "id": "why",
+    "trackName": "Why",
+    "artworkUrl": "",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "the-viceroys"
+  },
+  {
+    "id": "be-that-easy",
+    "trackName": "Be That Easy",
+    "artworkUrl": "https://coverartarchive.org/release/5c8a03d0-f49c-4938-b801-5b0604eb7b8a/37297365989-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "sade"
+  },
+  {
+    "id": "come-to-me",
+    "trackName": "Come To Me",
+    "artworkUrl": "https://coverartarchive.org/release/c96d28d7-d256-403a-a8ea-750686e4fb98/33808207524-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "bjork"
+  },
+  {
+    "id": "manchild",
+    "trackName": "Manchild",
+    "artworkUrl": "https://coverartarchive.org/release/be6a83a8-ae60-49bb-b59d-4da099d12fb2/37277887847-500.jpg",
+    "videoAssetPath": "assets/media/manchild.mov",
+    "spotifyUrl": "",
+    "artistId": "neneh-cherry"
+  },
+  {
+    "id": "be-by-you",
+    "trackName": "Be by You",
+    "artworkUrl": "https://coverartarchive.org/release/af875946-3ad9-4fb2-960d-bfaaf36a69a9/44366336097-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "luke-combs"
+  },
+  {
+    "id": "im-cake",
+    "trackName": "I'm Cake",
+    "artworkUrl": "https://coverartarchive.org/release/a628b4d8-dced-43dd-acb4-52555c04c560/34970917500-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "confidence-man"
+  },
+  {
+    "id": "delete",
+    "trackName": "Delete",
+    "artworkUrl": "https://coverartarchive.org/release/167fe8d9-402e-431b-964e-adae7d483675/42899391209-500.jpg",
+    "videoAssetPath": "assets/media/delete.mov",
+    "spotifyUrl": "",
+    "artistId": "ninajirachi"
+  },
+  {
+    "id": "monsoon",
+    "trackName": "Monsoon",
+    "artworkUrl": "https://coverartarchive.org/release/e6b4889c-105c-43a7-972f-225c930514a1/42832065560-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "emma-louise-flume"
+  },
+  {
+    "id": "talk-to-you",
+    "trackName": "Talk To You",
+    "artworkUrl": "https://coverartarchive.org/release/bbbc2865-6533-46ef-b3db-51db9aae5acd/44527359774-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "anotr"
+  },
+  {
+    "id": "dread",
+    "trackName": "Dread",
+    "artworkUrl": "https://coverartarchive.org/release/07bc581d-bad3-4ea1-88bd-a9c6faa6bcc2/44090495342-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "a-g-cook"
+  },
+  {
+    "id": "remember-remember",
+    "trackName": "Remember, Remember",
+    "artworkUrl": "https://coverartarchive.org/release/03fb9206-a2d5-38f7-ab0b-2c92bc67434e/23541757995-500.jpg",
+    "videoAssetPath": "assets/media/remember-remember.mov",
+    "spotifyUrl": "",
+    "artistId": "ledbyher"
+  },
+  {
+    "id": "love-at-first-sight",
+    "trackName": "Love at First Sight",
+    "artworkUrl": "https://coverartarchive.org/release/40de179a-3033-4a8e-adc7-cf00b90e4e09/3653245771-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "kylie-minogue"
+  },
+  {
+    "id": "drop-the-pressure",
+    "trackName": "Drop The Pressure",
+    "artworkUrl": "https://coverartarchive.org/release/68b86c91-a55f-4aed-a3b4-15940f877bd2/42986457639-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "mylo"
+  },
+  {
+    "id": "i-heard",
+    "trackName": "I Heard",
+    "artworkUrl": "https://coverartarchive.org/release/9b34b950-0612-4b12-b0af-0bd869653f75/36311960043-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "young-fathers"
+  },
+  {
+    "id": "smoke",
+    "trackName": "Smoke",
+    "artworkUrl": "https://coverartarchive.org/release/87817d6d-ee7a-4678-a901-5e9c345b58cb/33331625837-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "brian-fallon"
+  },
+  {
+    "id": "things-we-do-for-love",
+    "trackName": "Things We Do For Love",
+    "artworkUrl": "https://coverartarchive.org/release/04c1fe58-d496-4b95-9154-eea28dc1c2ff/27073889342-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "sticky"
+  },
+  {
+    "id": "answer-love-myself",
+    "trackName": "Answer: Love Myself",
+    "artworkUrl": "https://coverartarchive.org/release/0e791714-b3e3-4daf-bb00-ac1926597cd7/20759834301-500.jpg",
+    "videoAssetPath": "",
+    "spotifyUrl": "",
+    "artistId": "bts"
+  }
 ]
