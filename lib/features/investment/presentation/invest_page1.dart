@@ -37,6 +37,17 @@ class _InvestPage1State extends State<InvestPage1> {
   int _selectedIndex = 0; // 0 = Buy, 1 = Sell
   late final Future<double> _availableAmountFuture =
       AccountRepository().getAvailableAmount();
+  late final Future<double> _investedAmountFuture = _getInvestedAmountFuture();
+
+  Future<double> _getInvestedAmountFuture() async {
+    final list = await UserTrackInvestmentsCache.instance.getOrFetch();
+    final ti = list.where((t) => t.track.id == widget.trackId).firstOrNull;
+    if (ti == null) return 0;
+    return ti.trackInvestments.fold<double>(
+      0,
+      (acc, inv) => acc + inv.investmentAmount,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,10 +120,12 @@ class _InvestPage1State extends State<InvestPage1> {
                 ),
               ),
               _OrderForm(
+                key: ValueKey(_selectedIndex),
                 modeLabel: _selectedIndex == 0 ? 'Buy' : 'Sell',
                 trackId: widget.trackId,
                 isBuy: _selectedIndex == 0,
                 availableAmountFuture: _availableAmountFuture,
+                investedAmountFuture: _investedAmountFuture,
               ),
             ],
           ),
@@ -203,16 +216,19 @@ class _DecimalAmountFormatter extends TextInputFormatter {
 
 class _OrderForm extends StatefulWidget {
   const _OrderForm({
+    super.key,
     required this.modeLabel,
     required this.trackId,
     required this.isBuy,
     required this.availableAmountFuture,
+    required this.investedAmountFuture,
   });
 
   final String modeLabel;
   final String trackId;
   final bool isBuy;
   final Future<double> availableAmountFuture;
+  final Future<double> investedAmountFuture;
 
   @override
   State<_OrderForm> createState() => _OrderFormState();
@@ -223,6 +239,7 @@ class _OrderFormState extends State<_OrderForm> {
   final _amountController = TextEditingController();
   final _investmentRepository = InvestmentRepository();
   double? _availableAmount;
+  double? _investedAmount;
   bool _isSubmitting = false;
 
   @override
@@ -230,6 +247,9 @@ class _OrderFormState extends State<_OrderForm> {
     super.initState();
     widget.availableAmountFuture.then((v) {
       if (mounted) setState(() => _availableAmount = v);
+    });
+    widget.investedAmountFuture.then((v) {
+      if (mounted) setState(() => _investedAmount = v);
     });
   }
 
@@ -288,6 +308,12 @@ class _OrderFormState extends State<_OrderForm> {
     }
   }
 
+  double? get _maxAmount =>
+      widget.isBuy ? _availableAmount : _investedAmount;
+
+  bool get _canConfirm =>
+      widget.isBuy || (_investedAmount != null && _investedAmount! > 0);
+
   String? _validateAmount(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Enter an amount';
@@ -300,8 +326,10 @@ class _OrderFormState extends State<_OrderForm> {
     if (parts.length == 2 && parts[1].length > 2) {
       return 'Maximum 2 decimal places';
     }
-    if (_availableAmount != null && parsed > _availableAmount!) {
-      return 'Amount cannot exceed available cash (\$${_availableAmount!.toStringAsFixed(2)})';
+    final max = _maxAmount;
+    if (max != null && parsed > max) {
+      final label = widget.isBuy ? 'available cash' : 'current investment';
+      return 'Amount cannot exceed $label (\$${max.toStringAsFixed(2)})';
     }
     return null;
   }
@@ -362,23 +390,40 @@ class _OrderFormState extends State<_OrderForm> {
               ),
             ),
             const SizedBox(height: 12),
-            // Available cash field
-            FutureBuilder<double>(
-              future: widget.availableAmountFuture,
-              builder: (context, snapshot) {
-                final amountStr = snapshot.hasData
-                    ? '\$${snapshot.data!.toStringAsFixed(2)}'
-                    : snapshot.hasError
-                        ? '—'
-                        : '...';
-                return Text(
-                  'Available cash: $amountStr',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+            // Available cash (Buy) or Current investment (Sell)
+            widget.isBuy
+                ? FutureBuilder<double>(
+                    future: widget.availableAmountFuture,
+                    builder: (context, snapshot) {
+                      final amountStr = snapshot.hasData
+                          ? '\$${snapshot.data!.toStringAsFixed(2)}'
+                          : snapshot.hasError
+                              ? '—'
+                              : '...';
+                      return Text(
+                        'Available cash: $amountStr',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      );
+                    },
+                  )
+                : FutureBuilder<double>(
+                    future: widget.investedAmountFuture,
+                    builder: (context, snapshot) {
+                      final amountStr = snapshot.hasData
+                          ? '\$${snapshot.data!.toStringAsFixed(2)}'
+                          : snapshot.hasError
+                              ? '—'
+                              : '...';
+                      return Text(
+                        'Current investment: $amountStr',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
@@ -395,7 +440,7 @@ class _OrderFormState extends State<_OrderForm> {
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
-                onPressed: _isSubmitting ? null : _submitOrder,
+                onPressed: _canConfirm && !_isSubmitting ? _submitOrder : null,
                 child: _isSubmitting
                     ? const SizedBox(
                         height: 24,
