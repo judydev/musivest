@@ -1,23 +1,34 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
+import 'package:musivest/features/investment/data/cache/track_popularity_cache.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
+import 'package:musivest/features/investment/presentation/line_chart.dart';
+import 'package:musivest/features/investment/domain/services/investment_service.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/invest_button.dart';
 import 'package:video_player/video_player.dart';
 
 class FeedCard extends StatelessWidget {
-  const FeedCard({super.key, required this.trackInvestments});
+  const FeedCard({
+    super.key,
+    required this.trackInvestments,
+    this.investorCount,
+  });
 
   final TrackInvestments trackInvestments;
+
+  /// When provided, shows this as the "Investments" count (number of users who
+  /// invested in this track). Otherwise falls back to a placeholder.
+  final int? investorCount;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final track = trackInvestments.track;
 
-    // Very simple mock stats for now.
-    final investments = trackInvestments.trackInvestments.length * 10 + 5;
-    const percentChange = '+75.06%';
+    final investments = investorCount ??
+        trackInvestments.trackInvestments.length;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -60,11 +71,6 @@ class FeedCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 InvestButton(track: track),
-                IconButton(
-                  onPressed: () {},
-                  icon: const Icon(Icons.more_horiz),
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
               ],
             ),
           ),
@@ -77,12 +83,38 @@ class FeedCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _FeedStat(label: 'Investments', value: '$investments'),
-                Text(
-                  percentChange,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFF0D9488),
-                    fontWeight: FontWeight.bold,
-                  ),
+                FutureBuilder<List<ChartPoint>>(
+                  future: TrackPopularityCache.instance.getOrFetch(track.id),
+                  builder: (context, snapshot) {
+                    double? data;
+                    if (snapshot.hasData && snapshot.data!.length >= 2) {
+                      final points = snapshot.data!;
+                      final first = points.first.amount;
+                      final last = points.last.amount;
+                      if (first != 0) {
+                        data = InvestmentService()
+                            .calculateTrackPopularityChangePercentage(
+                          currentPopularity: last,
+                          entryPopularity: first,
+                        );
+                      }
+                    }
+                    final value = data == null
+                        ? '—'
+                        : '${data >= 0 ? '+' : ''}${data.toStringAsFixed(2)}%';
+                    final isPositive = data != null && data >= 0;
+                    return Text(
+                      value,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: data == null
+                            ? theme.colorScheme.onSurfaceVariant
+                            : (isPositive
+                                ? const Color(0xFF0D9488)
+                                : Colors.red),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -104,6 +136,8 @@ class _TrackMedia extends StatefulWidget {
 
 class _TrackMediaState extends State<_TrackMedia> {
   VideoPlayerController? _controller;
+  AudioPlayer? _audioPlayer;
+  PlayerState _audioState = PlayerState.stopped;
 
   @override
   void initState() {
@@ -111,13 +145,31 @@ class _TrackMediaState extends State<_TrackMedia> {
     if (widget.track.videoAssetPath.isNotEmpty) {
       _controller = VideoPlayerController.asset(widget.track.videoAssetPath)
         ..initialize().then((_) => setState(() {}));
+    } else if (widget.track.autoAssetPath.isNotEmpty) {
+      _audioPlayer = AudioPlayer()
+        ..onPlayerStateChanged.listen((state) {
+          if (mounted) setState(() => _audioState = state);
+        });
     }
   }
 
   @override
   void dispose() {
     _controller?.dispose();
+    _audioPlayer?.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleAudio() async {
+    if (_audioPlayer == null || widget.track.autoAssetPath.isEmpty) return;
+    final path = widget.track.autoAssetPath.startsWith('assets/')
+        ? widget.track.autoAssetPath.substring(7)
+        : widget.track.autoAssetPath;
+    if (_audioState == PlayerState.playing) {
+      await _audioPlayer!.pause();
+    } else {
+      await _audioPlayer!.play(AssetSource(path));
+    }
   }
 
   @override
@@ -162,15 +214,52 @@ class _TrackMediaState extends State<_TrackMedia> {
       );
     }
 
+    // When no video, show cover art (artworkUrl or artist image as fallback)
+    final imageUrl = widget.track.artworkUrl.isNotEmpty
+        ? widget.track.artworkUrl
+        : (widget.track.artistImageUrl.isNotEmpty
+            ? widget.track.artistImageUrl
+            : null);
+    final hasAudio = widget.track.autoAssetPath.isNotEmpty;
+
     return AspectRatio(
-      aspectRatio: 16 / 9,
-      child: widget.track.artworkUrl.isNotEmpty
-          ? Image.network(
-              widget.track.artworkUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _mediaFallback(theme),
-            )
-          : _mediaFallback(theme),
+      aspectRatio: 1,
+      child: Stack(
+        fit: StackFit.expand,
+        alignment: Alignment.center,
+        children: [
+          imageUrl != null
+              ? Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => _mediaFallback(theme),
+                )
+              : _mediaFallback(theme),
+          if (hasAudio)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _toggleAudio,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black54,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _audioState == PlayerState.playing
+                          ? Icons.pause
+                          : Icons.play_arrow,
+                      color: Colors.white,
+                      size: 48,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 

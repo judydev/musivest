@@ -26,6 +26,10 @@ class AuthViewModel extends ChangeNotifier {
   bool _otpSent = false;
   bool get otpSent => _otpSent;
 
+  /// True if the email is already registered (existing user signing in).
+  bool _isExistingUser = false;
+  bool get isExistingUser => _isExistingUser;
+
   String _email = '';
   String get email => _email;
 
@@ -39,6 +43,7 @@ class AuthViewModel extends ChangeNotifier {
     _loading = true;
     notifyListeners();
     try {
+      _isExistingUser = await _authRepository.emailExists(trimmed);
       await _authRepository.sendOtp(email: trimmed);
       _email = trimmed;
       _otpSent = true;
@@ -51,7 +56,7 @@ class AuthViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> verifyOtp(String token) async {
+  Future<void> verifyOtp(String token, {String? username}) async {
     final trimmed = token.trim();
     if (trimmed.isEmpty) {
       _setError('Please enter the code');
@@ -61,11 +66,19 @@ class AuthViewModel extends ChangeNotifier {
       _setError('Email missing');
       return;
     }
+    if (!_isExistingUser && (username == null || username.trim().isEmpty)) {
+      _setError('Please enter a username');
+      return;
+    }
     _clearError();
     _loading = true;
     notifyListeners();
     try {
-      await _authRepository.verifyOtp(email: _email, token: trimmed);
+      await _authRepository.verifyOtp(
+        email: _email,
+        token: trimmed,
+        username: _isExistingUser ? null : username?.trim(),
+      );
       _otpSent = false;
       _email = '';
       if (isLinkingAccount) {
@@ -97,6 +110,7 @@ class AuthViewModel extends ChangeNotifier {
 
   void backToEmail() {
     _otpSent = false;
+    _isExistingUser = false;
     _clearError();
     notifyListeners();
   }

@@ -52,46 +52,37 @@ jobs:
       XCODE_CLOUD_WORKFLOW_ID: ${{ secrets.XCODE_CLOUD_WORKFLOW_ID }}
 
     steps:
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: false
+
       - name: Generate App Store Connect JWT
         id: jwt
         run: |
-          cat > jwt.rb << 'RUBY'
-          require "openssl"
-          require "base64"
-          require "json"
+          gem install jwt
+          ruby -e "
+            require 'jwt'
+            require 'openssl'
 
-          key_id     = ENV.fetch("APPSTORE_KEY_ID")
-          issuer_id  = ENV.fetch("APPSTORE_ISSUER_ID")
-          private_key = OpenSSL::PKey.read(ENV.fetch("APPSTORE_PRIVATE_KEY"))
-
-          header = { alg: "ES256", kid: key_id, typ: "JWT" }
-          now = Time.now.to_i
-          payload = {
-            iss: issuer_id,
-            iat: now,
-            exp: now + 1200,
-            aud: "appstoreconnect-v1"
-          }
-
-          segments = [header, payload].map do |part|
-            Base64.urlsafe_encode64(part.to_json, padding: false)
-          end
-          signing_input = segments.join(".")
-          signature = private_key.dsa_sign_asn1(signing_input)
-          segments << Base64.urlsafe_encode64(signature, padding: false)
-          token = segments.join(".")
-
-          File.write("jwt.txt", token)
-          RUBY
-
-          ruby jwt.rb
+            payload = {
+              iss: ENV.fetch('APPSTORE_ISSUER_ID'),
+              iat: Time.now.to_i,
+              exp: Time.now.to_i + 1200,
+              aud: 'appstoreconnect-v1'
+            }
+            key = OpenSSL::PKey.read(ENV.fetch('APPSTORE_PRIVATE_KEY'))
+            token = JWT.encode(payload, key, 'ES256', header_fields: { kid: ENV.fetch('APPSTORE_KEY_ID') })
+            File.write('jwt.txt', token)
+          "
           echo "token=$(cat jwt.txt)" >> $GITHUB_OUTPUT
 
       - name: Trigger Xcode Cloud workflow
         env:
           JWT: ${{ steps.jwt.outputs.token }}
         run: |
-          curl -X POST \
+          curl -f -X POST \
             -H "Authorization: Bearer $JWT" \
             -H "Content-Type: application/json" \
             "https://api.appstoreconnect.apple.com/v1/ciWorkflows/${XCODE_CLOUD_WORKFLOW_ID}/buildRuns" \

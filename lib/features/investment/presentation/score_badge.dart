@@ -20,7 +20,7 @@ class ScoreBadge extends StatelessWidget {
   });
 
   /// Score to show inside the badge.
-  final String score;
+  final int score;
 
   /// Preset badge size (small 30, medium 56, large 84). Score font size scales with it.
   final ScoreBadgeSize badgeSize;
@@ -50,7 +50,7 @@ class ScoreBadge extends StatelessWidget {
               color: const Color(0xFF1D9BF0), // bright blue similar to reference
             ),
           ),
-          Text(score, style: textStyle),
+          Text(score.toString(), style: textStyle),
         ],
       ),
     );

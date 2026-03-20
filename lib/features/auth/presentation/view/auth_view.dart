@@ -7,12 +7,14 @@ class AuthView extends StatefulWidget {
     super.key,
     required this.viewModel,
     this.linkAccountMode = false,
+    this.showAnonymousSignin = false,
   });
 
   final AuthViewModel viewModel;
 
   /// When true, show "Create account with email" and hide anonymous option.
   final bool linkAccountMode;
+  final bool showAnonymousSignin;
 
   @override
   State<AuthView> createState() => _AuthViewState();
@@ -21,11 +23,14 @@ class AuthView extends StatefulWidget {
 class _AuthViewState extends State<AuthView> {
   final _emailController = TextEditingController();
   final _otpController = TextEditingController();
+  final _usernameController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     widget.viewModel.addListener(_onViewModelChanged);
+    _emailController.addListener(_onViewModelChanged);
+    _usernameController.addListener(_onViewModelChanged);
   }
 
   @override
@@ -40,8 +45,11 @@ class _AuthViewState extends State<AuthView> {
   @override
   void dispose() {
     widget.viewModel.removeListener(_onViewModelChanged);
+    _emailController.removeListener(_onViewModelChanged);
+    _usernameController.removeListener(_onViewModelChanged);
     _emailController.dispose();
     _otpController.dispose();
+    _usernameController.dispose();
     super.dispose();
   }
 
@@ -110,14 +118,16 @@ class _AuthViewState extends State<AuthView> {
                 autocorrect: false,
                 decoration: const InputDecoration(
                   labelText: 'Email',
-                  hintText: 'you@example.com',
+                  hintText: 'you@gmail.com',
                   border: OutlineInputBorder(),
                 ),
                 onSubmitted: (_) => vm.sendOtp(_emailController.text),
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: vm.loading ? null : () => vm.sendOtp(_emailController.text),
+                onPressed: (vm.loading || _emailController.text.trim().isEmpty)
+                    ? null
+                    : () => vm.sendOtp(_emailController.text),
                 style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
                 child: vm.loading
                     ? const SizedBox(
@@ -135,6 +145,20 @@ class _AuthViewState extends State<AuthView> {
                 ),
               ),
               const SizedBox(height: 8),
+              if (!vm.isExistingUser) ...[
+                TextField(
+                  controller: _usernameController,
+                  keyboardType: TextInputType.name,
+                  autocorrect: false,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Username',
+                    hintText: 'Choose a username',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               TextField(
                 controller: _otpController,
                 keyboardType: TextInputType.number,
@@ -144,11 +168,13 @@ class _AuthViewState extends State<AuthView> {
                   hintText: 'Enter 8-digit code',
                   border: OutlineInputBorder(),
                 ),
-                onSubmitted: (_) => vm.verifyOtp(_otpController.text),
+                onSubmitted: (_) => vm.verifyOtp(_otpController.text, username: _usernameController.text),
               ),
               const SizedBox(height: 16),
               FilledButton(
-                onPressed: vm.loading ? null : () => vm.verifyOtp(_otpController.text),
+                onPressed: vm.loading
+                    ? null
+                    : () => vm.verifyOtp(_otpController.text, username: _usernameController.text),
                 style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
                 child: vm.loading
                     ? const SizedBox(
@@ -156,7 +182,7 @@ class _AuthViewState extends State<AuthView> {
                         width: 24,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(widget.linkAccountMode ? 'Verify and create account' : 'Verify and sign in'),
+                    : Text(vm.isExistingUser ? 'Verify and sign in' : 'Verify and create account'),
               ),
               const SizedBox(height: 8),
               TextButton(
@@ -164,7 +190,7 @@ class _AuthViewState extends State<AuthView> {
                 child: const Text('Use a different email'),
               ),
             ],
-            if (!widget.linkAccountMode) ...[
+            if (!widget.linkAccountMode && widget.showAnonymousSignin) ...[
               const SizedBox(height: 24),
               Text(
                 'or',

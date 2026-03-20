@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:musivest/features/account/presentation/account_page.dart';
 import 'package:musivest/features/feed/presentation/home_page.dart';
-import 'package:musivest/features/investment/presentation/community_view.dart';
+import 'package:musivest/features/investment/presentation/community_page.dart';
 import 'package:musivest/features/investment/presentation/investment_main_page.dart';
 import 'core/config/supabase_config.dart';
 import 'features/auth/data/datasources/supabase_auth_provider.dart';
@@ -70,57 +70,56 @@ class _MainScreenState extends State<MainScreen> {
 
   bool get _isLoggedIn => _currentUser != null;
 
-  Widget _buildPage(int index) {
-    switch (index) {
-      case 0:
-        return const HomePage();
-      case 1:
-        return const InvestmentMainPage();
-      case 2:
-        return const CommunityView();
-      case 3:
-        return const Center(child: Text('Studio'));
-      case 4:
-        return _isLoggedIn
+  /// Logged in with email (not anonymous). Username is set when user verifies OTP.
+  bool get _isLoggedInWithEmail =>
+      _currentUser != null &&
+      (_currentUser!.username != null && _currentUser!.username!.isNotEmpty);
+
+  /// Builds all tab pages. IndexedStack keeps them mounted so state is preserved
+  /// when switching tabs (e.g. scroll position, form state). Bounded to 4 pages.
+  List<Widget> get _pages => [
+        HomePage(currentUser: _currentUser),
+        _isLoggedInWithEmail
+            ? const InvestmentMainPage()
+            : AuthView(viewModel: widget.authViewModel),
+        const CommunityPage(),
+        _isLoggedIn
             ? AccountPage(
+                key: ValueKey(_currentUser!.id),
                 user: _currentUser!,
                 authRepository: widget.authRepository,
               )
-            : AuthView(viewModel: widget.authViewModel);
-      default:
-        return const SizedBox.shrink();
-    }
-  }
+            : AuthView(viewModel: widget.authViewModel, showAnonymousSignin: true),
+      ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _buildPage(_selectedIndex),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _pages,
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (int index) => setState(() => _selectedIndex = index),
         showSelectedLabels: false,
         showUnselectedLabels: false,
         type: BottomNavigationBarType.fixed,
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
+        items: [
+          const BottomNavigationBarItem(
             icon: Icon(Icons.home),
             label: '',
           ),
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.trending_up),
             label: '',
           ),
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.leaderboard),
             label: '',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.tune),
-            label: '',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person),
+            icon: Icon(_isLoggedIn ? Icons.person : Icons.person_2_outlined),
             label: '',
           ),
         ],

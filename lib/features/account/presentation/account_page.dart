@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/account_settings_page.dart';
+import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/profile_header.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/auth/domain/repositories/auth_repository_interface.dart';
 import 'package:musivest/features/auth/presentation/view/auth_view.dart';
 import 'package:musivest/features/auth/presentation/viewmodel/auth_view_model.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
-import 'package:musivest/features/investment/data/fakedata.dart';
+import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
+import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
+import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({
@@ -20,7 +23,7 @@ class AccountPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAnonymous = (user.email ?? '').isEmpty;
+    final isAnonymous = user.username == null || (user.username?.isEmpty ?? true);
     return isAnonymous
         ? _AnonymousAccountPrompt(authRepository: authRepository)
         : _SignedInAccountView(
@@ -44,7 +47,7 @@ class _AnonymousAccountPrompt extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const _AccountAvatar(),
+            const ProfileAvatar(size: AvatarSize.medium),
             const SizedBox(height: 16),
             Text(
               'Anonymous user',
@@ -87,6 +90,7 @@ class _AnonymousAccountPrompt extends StatelessWidget {
           appBar: AppBar(title: const Text('Create account')),
           body: AuthView(
             linkAccountMode: true,
+            showAnonymousSignin: true,
             viewModel: AuthViewModel(
               authRepository: authRepository,
               isLinkingAccount: true,
@@ -99,7 +103,7 @@ class _AnonymousAccountPrompt extends StatelessWidget {
   }
 }
 
-class _SignedInAccountView extends StatelessWidget {
+class _SignedInAccountView extends StatefulWidget {
   const _SignedInAccountView({
     required this.user,
     required this.authRepository,
@@ -109,65 +113,133 @@ class _SignedInAccountView extends StatelessWidget {
   final IAuthRepository authRepository;
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('My Account'),
-        actions: [
-          IconButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => AccountSettingsPage(
-                  authRepository: authRepository,
-                ),
-              ),
-            ),
-            icon: const Icon(Icons.settings),
-          ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            child: ProfileHeader(user: user),
-          ),
-          // personal feed
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: myTrackInvestments.length,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: FeedCard(
-                    trackInvestments: myTrackInvestments[index],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  State<_SignedInAccountView> createState() => _SignedInAccountViewState();
 }
 
-class _AccountAvatar extends StatelessWidget {
-  const _AccountAvatar();
+class _SignedInAccountViewState extends State<_SignedInAccountView> {
+  late final Future<
+      ({
+        List<TrackInvestments> items,
+        Map<String, int> investorCounts,
+        int avgTastemakerScore,
+      })> _dataFuture = _loadAccountData();
+
+  Future<
+      ({
+        List<TrackInvestments> items,
+        Map<String, int> investorCounts,
+        int avgTastemakerScore,
+      })> _loadAccountData() async {
+    final tastemakerData = await TastemakerScoresCache.instance.getOrFetch();
+    final allItems = tastemakerData.trackInvestmentsList;
+    final items = allItems
+        .where((ti) => ti.trackInvestments.isNotEmpty)
+        .take(5)
+        .toList();
+    final trackIds = items.map((ti) => ti.track.id).toList();
+
+    final repo = InvestmentRepository();
+    final investorCounts = await repo.getInvestorCountsByTrackIds(trackIds);
+
+    final scores = tastemakerData.scores;
+    final avgTastemakerScore = scores.isEmpty
+        ? 75
+        : (scores.reduce((a, b) => a + b) / scores.length).round();
+
+    return (
+      items: items,
+      investorCounts: investorCounts,
+      avgTastemakerScore: avgTastemakerScore,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return CircleAvatar(
-      radius: 48,
-      backgroundColor: theme.colorScheme.primaryContainer,
-      child: Icon(
-        Icons.person,
-        size: 48,
-        color: theme.colorScheme.onPrimaryContainer,
-      ),
+    return FutureBuilder<
+        ({
+          List<TrackInvestments> items,
+          Map<String, int> investorCounts,
+          int avgTastemakerScore,
+        })>(
+      future: _dataFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('My Account')),
+            body: const Center(child: LinearProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('My Account')),
+            body: Center(
+              child: Text(
+                'Failed to load investments: ${snapshot.error}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+              ),
+            ),
+          );
+        }
+        final data = snapshot.data;
+        final items = data?.items ?? [];
+        final investorCounts = data?.investorCounts ?? {};
+        final avgTastemakerScore = data?.avgTastemakerScore ?? 75;
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('My Account'),
+            actions: [
+              IconButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => AccountSettingsPage(
+                      user: widget.user,
+                      authRepository: widget.authRepository,
+                    ),
+                  ),
+                ),
+                icon: const Icon(Icons.settings),
+              ),
+            ],
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProfileHeader(
+                user: widget.user,
+                tastemakerScore: avgTastemakerScore,
+              ),
+              Expanded(
+                child: items.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No investments yet',
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final ti = items[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: FeedCard(
+                              trackInvestments: ti,
+                              investorCount: investorCounts[ti.track.id],
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
+

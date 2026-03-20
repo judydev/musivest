@@ -13,6 +13,8 @@ dependencies:
   http: ^1.6.0
   supabase_flutter: ^2.8.0
   video_player: ^2.10.0
+  audioplayers: ^6.1.0
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -25,4 +27,5 @@ flutter:
     - .env
     - assets/fakedata/artists.json
     - assets/fakedata/tracks.json
-    - assets/media/dracula.mp4
+    - assets/media/
+    - assets/media/audios/
