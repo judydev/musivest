@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/datasources/auth_provider_interface.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository_interface.dart';
@@ -38,4 +40,23 @@ class AuthRepository implements IAuthRepository {
 
   @override
   bool get isAuthenticated => _authProvider.isAuthenticated;
+
+  @override
+  Future<AppUser> updateProfile({
+    String? username,
+    String? avatarUrl,
+    List<String>? favoriteGenres,
+  }) =>
+      _authProvider.updateProfile(
+        username: username,
+        avatarUrl: avatarUrl,
+        favoriteGenres: favoriteGenres,
+      );
+
+  @override
+  Future<String> uploadAvatar(Uint8List imageBytes) =>
+      _authProvider.uploadAvatar(imageBytes);
+
+  @override
+  Future<AppUser> removeAvatar() => _authProvider.removeAvatar();
 }

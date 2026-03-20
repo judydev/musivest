@@ -8,7 +8,9 @@ import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.currentUser});
+
+  final AppUser? currentUser;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -90,7 +92,8 @@ class _HomePageState extends State<HomePage> {
       );
     }
     final bundle = _bundle!;
-    final mutualConnections = _mutualConnections;
+    final isLoggedIn = widget.currentUser != null;
+    final mutualConnections = isLoggedIn ? _mutualConnections : [];
     final items = bundle.trackInvestmentsList;
     return Scaffold(
       body: SafeArea(
@@ -108,7 +111,10 @@ class _HomePageState extends State<HomePage> {
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       children: [
-                        const ProfileAvatar(size: AvatarSize.medium),
+                        ProfileAvatar(
+                          size: AvatarSize.medium,
+                          imageUrl: widget.currentUser?.avatarUrl,
+                        ),
                         const SizedBox(width: 12),
                         ...List.generate(
                           mutualConnections.length,

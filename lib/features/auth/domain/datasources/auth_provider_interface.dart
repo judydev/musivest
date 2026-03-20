@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../entities/app_user.dart';
 
 /// Port for the auth backend (e.g. Supabase).
@@ -24,4 +26,17 @@ abstract interface class IAuthProvider {
 
   /// Returns true if the current user has an active session.
   bool get isAuthenticated;
+
+  /// Updates the current user's profile. Pass only fields to update.
+  Future<AppUser> updateProfile({
+    String? username,
+    String? avatarUrl,
+    List<String>? favoriteGenres,
+  });
+
+  /// Uploads avatar image bytes to storage and returns the public URL.
+  Future<String> uploadAvatar(Uint8List imageBytes);
+
+  /// Removes the user's avatar (deletes from storage and clears avatar_url).
+  Future<AppUser> removeAvatar();
 }

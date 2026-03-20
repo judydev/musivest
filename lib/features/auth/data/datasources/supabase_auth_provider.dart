@@ -127,17 +127,94 @@ class SupabaseAuthProvider implements IAuthProvider {
     _authStateController.add(appUser);
   }
 
+  @override
+  Future<AppUser> updateProfile({
+    String? username,
+    String? avatarUrl,
+    List<String>? favoriteGenres,
+  }) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw AuthException('Cannot update profile: not authenticated');
+    }
+    final updates = <String, dynamic>{};
+    if (username != null) updates['username'] = username.trim();
+    if (avatarUrl != null) updates['avatar_url'] = avatarUrl;
+    if (favoriteGenres != null) {
+      updates['favorite_genres'] = favoriteGenres
+          .map((g) => g.trim())
+          .where((g) => g.isNotEmpty)
+          .join(',');
+    }
+    if (updates.isEmpty) return _fetchAppUser(user);
+    await _client.from('users').update(updates).eq('id', user.id);
+    final appUser = await _fetchAppUser(user);
+    _cachedAppUser = appUser;
+    _authStateController.add(appUser);
+    return appUser;
+  }
+
+  @override
+  Future<String> uploadAvatar(Uint8List imageBytes) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw AuthException('Cannot upload avatar: not authenticated');
+    }
+    const path = 'avatar.jpg';
+    final filePath = '${user.id}/$path';
+    await _client.storage.from('avatars').uploadBinary(
+          filePath,
+          imageBytes,
+          fileOptions: const FileOptions(
+            contentType: 'image/jpeg',
+            upsert: true,
+          ),
+        );
+    final url = _client.storage.from('avatars').getPublicUrl(filePath);
+    return '$url?t=${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  @override
+  Future<AppUser> removeAvatar() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw AuthException('Cannot remove avatar: not authenticated');
+    }
+    const path = 'avatar.jpg';
+    final filePath = '${user.id}/$path';
+    try {
+      await _client.storage.from('avatars').remove([filePath]);
+    } on StorageException {
+      // File may not exist; continue to clear avatar_url
+    }
+    await _client.from('users').update({'avatar_url': null}).eq('id', user.id);
+    final appUser = await _fetchAppUser(user);
+    _cachedAppUser = appUser;
+    _authStateController.add(appUser);
+    return appUser;
+  }
+
   Future<AppUser> _fetchAppUser(User user) async {
     final row = await _client
       .from('users')
-      .select('username, avatar_url, is_artist')
+      .select('username, avatar_url, is_artist, favorite_genres')
       .eq('id', user.id)
       .maybeSingle();
+    final genresRaw = row?['favorite_genres'] as String?;
+    List<String>? genres;
+    if (genresRaw != null && genresRaw.isNotEmpty) {
+      genres = genresRaw
+          .split(',')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+    }
     return AppUser(
       id: user.id,
       username: row?['username'] as String?,
       avatarUrl: row?['avatar_url'] as String?,
       isArtist: row?['is_artist'] as bool? ?? false,
+      favoriteGenres: genres,
     );
   }
 }

@@ -23,7 +23,7 @@ class ProfileHeader extends StatelessWidget {
         Stack(
           clipBehavior: Clip.none,
           children: [
-            const ProfileAvatar(size: AvatarSize.medium),
+            ProfileAvatar(size: AvatarSize.medium, imageUrl: user.avatarUrl),
             Positioned(
               right: 0,
               child: ScoreBadge(

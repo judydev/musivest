@@ -194,6 +194,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => AccountSettingsPage(
+                      user: widget.user,
                       authRepository: widget.authRepository,
                     ),
                   ),

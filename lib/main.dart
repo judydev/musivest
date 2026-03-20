@@ -78,7 +78,7 @@ class _MainScreenState extends State<MainScreen> {
   /// Builds all tab pages. IndexedStack keeps them mounted so state is preserved
   /// when switching tabs (e.g. scroll position, form state). Bounded to 4 pages.
   List<Widget> get _pages => [
-        const HomePage(),
+        HomePage(currentUser: _currentUser),
         _isLoggedInWithEmail
             ? const InvestmentMainPage()
             : AuthView(viewModel: widget.authViewModel),
@@ -105,21 +105,21 @@ class _MainScreenState extends State<MainScreen> {
         showSelectedLabels: false,
         showUnselectedLabels: false,
         type: BottomNavigationBarType.fixed,
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
+        items: [
+          const BottomNavigationBarItem(
             icon: Icon(Icons.home),
             label: '',
           ),
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.trending_up),
             label: '',
           ),
-          BottomNavigationBarItem(
+          const BottomNavigationBarItem(
             icon: Icon(Icons.leaderboard),
             label: '',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.person),
+            icon: Icon(_isLoggedIn ? Icons.person : Icons.person_2_outlined),
             label: '',
           ),
         ],
