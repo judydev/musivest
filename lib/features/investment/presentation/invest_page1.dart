@@ -42,78 +42,81 @@ class _InvestPage1State extends State<InvestPage1> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(),
-      body: Column(
-        children: [
-          ListTile(
-            leading: ProfileAvatar(
-              size: AvatarSize.small,
-              imageUrl: widget.artistImageUrl,
-            ),
-            title: Text(widget.artistName.isNotEmpty ? widget.artistName : 'Artist Name'),
-            subtitle: Text(widget.trackName.isNotEmpty ? widget.trackName : 'Track Name'),
-            // trailing: IconButton(
-            //   onPressed: () {},
-            //   icon: const Icon(Icons.more_horiz),
-            // ),
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.opaque,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-            child: Row(
-              children: [
-                TrackArtwork(
-                  imageUrl: widget.artworkUrl,
-                  size: TrackArtworkSize.large,
-                  orientation: TrackArtworkOrientation.landscape,
+          child: Column(
+            children: [
+              ListTile(
+                leading: ProfileAvatar(
+                  size: AvatarSize.small,
+                  imageUrl: widget.artistImageUrl,
                 ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: SizedBox(
-                    height: 120,
-                    child: FutureBuilder<List<ChartPoint>>(
-                      future: TrackPopularityCache.instance.getOrFetch(
-                        widget.trackId,
-                      ),
-                      builder: (context, snapshot) {
-                        final points = snapshot.data ?? [];
-                        return LineChart(points: points);
-                      },
+                title: Text(widget.artistName.isNotEmpty ? widget.artistName : 'Artist Name'),
+                subtitle: Text(widget.trackName.isNotEmpty ? widget.trackName : 'Track Name'),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+                child: Row(
+                  children: [
+                    TrackArtwork(
+                      imageUrl: widget.artworkUrl,
+                      size: TrackArtworkSize.large,
+                      orientation: TrackArtworkOrientation.landscape,
                     ),
-                  ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: SizedBox(
+                        height: 120,
+                        child: FutureBuilder<List<ChartPoint>>(
+                          future: TrackPopularityCache.instance.getOrFetch(
+                            widget.trackId,
+                          ),
+                          builder: (context, snapshot) {
+                            final points = snapshot.data ?? [];
+                            return LineChart(points: points);
+                          },
+                        ),
+                    ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          // Buy/Sell
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _TabStyleButton(
-                    label: 'Buy',
-                    selected: _selectedIndex == 0,
-                    onTap: () => setState(() => _selectedIndex = 0),
-                  ),
+              ),
+              // Buy/Sell
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _TabStyleButton(
+                        label: 'Buy',
+                        selected: _selectedIndex == 0,
+                        onTap: () => setState(() => _selectedIndex = 0),
+                      ),
+                    ),
+                    Expanded(
+                      child: _TabStyleButton(
+                        label: 'Sell',
+                        selected: _selectedIndex == 1,
+                        onTap: () => setState(() => _selectedIndex = 1),
+                      ),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: _TabStyleButton(
-                    label: 'Sell',
-                    selected: _selectedIndex == 1,
-                    onTap: () => setState(() => _selectedIndex = 1),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              _OrderForm(
+                modeLabel: _selectedIndex == 0 ? 'Buy' : 'Sell',
+                trackId: widget.trackId,
+                isBuy: _selectedIndex == 0,
+                availableAmountFuture: _availableAmountFuture,
+              ),
+            ],
           ),
-          Expanded(
-            child: _OrderForm(
-              modeLabel: _selectedIndex == 0 ? 'Buy' : 'Sell',
-              trackId: widget.trackId,
-              isBuy: _selectedIndex == 0,
-              availableAmountFuture: _availableAmountFuture,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -376,7 +379,7 @@ class _OrderFormState extends State<_OrderForm> {
                 );
               },
             ),
-            const Spacer(),
+            const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
