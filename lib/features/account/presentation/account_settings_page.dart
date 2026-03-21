@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/auth/domain/repositories/auth_repository_interface.dart';
+import 'package:musivest/features/debug/presentation/debug_menu_page.dart';
 
 class AccountSettingsPage extends StatefulWidget {
   const AccountSettingsPage({
@@ -334,8 +336,23 @@ class _AccountSettingsPageState extends State<AccountSettingsPage> {
               ),
             ],
 
+            if (kDebugMode) ...[
+              const SizedBox(height: 24),
+              ListTile(
+                leading: const Icon(Icons.bug_report),
+                title: const Text('Debug menu'),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const DebugMenuPage(),
+                    ),
+                  );
+                },
+              ),
+            ],
             const SizedBox(height: 48),
             _LogoutButton(authRepository: widget.authRepository),
+            
           ],
         ),
       ),

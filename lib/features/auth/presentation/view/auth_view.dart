@@ -1,5 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-
+import 'package:musivest/features/debug/presentation/debug_menu_page.dart';
 import '../viewmodel/auth_view_model.dart';
 
 class AuthView extends StatefulWidget {
@@ -204,6 +205,24 @@ class _AuthViewState extends State<AuthView> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
                 icon: const Icon(Icons.person_outline, size: 20),
                 label: const Text('Continue anonymously'),
+              ),
+            ],
+            if (kDebugMode) ...[
+              const SizedBox(height: 32),
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const DebugMenuPage(),
+                    ),
+                  );
+                },
+                child: Text(
+                  'Debug',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ],
           ],

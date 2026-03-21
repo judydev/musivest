@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:musivest/core/app_open_count.dart';
 import 'package:musivest/features/account/presentation/account_page.dart';
+import 'package:musivest/features/onboarding/presentation/tally_questionnaire_dialog.dart';
 import 'package:musivest/features/feed/presentation/home_page.dart';
 import 'package:musivest/features/investment/presentation/community_page.dart';
 import 'package:musivest/features/investment/presentation/investment_main_page.dart';
@@ -55,16 +57,44 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen>
+    with WidgetsBindingObserver {
   int _selectedIndex = 0;
   AppUser? _currentUser;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _currentUser = widget.authRepository.currentUser;
     widget.authRepository.authStateChanges.listen((user) {
       if (mounted) setState(() => _currentUser = user);
+    });
+    _checkTallyQuestionnaire();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkTallyQuestionnaire();
+    }
+  }
+
+  Future<void> _checkTallyQuestionnaire() async {
+    final count = await AppOpenCount.incrementAndGet();
+    if (!await AppOpenCount.shouldShowQuestionnaire()) return;
+    if (!mounted) return;
+    await AppOpenCount.markQuestionnaireDisplayed(count);
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await TallyQuestionnaireDialog.show(context);
     });
   }
 
