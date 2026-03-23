@@ -89,6 +89,11 @@ class SupabaseFollowDatasource {
         .toList();
   }
 
+  /// Returns the number of followers for [userId].
+  Future<int> getFollowerCount(String userId) async {
+    return _client.from(_table).count().eq('following_id', userId);
+  }
+
   /// Returns follow rows where [userId] is being followed.
   Future<List<UserFollow>> getFollowers(String userId,
       {int limit = 50, int offset = 0}) async {

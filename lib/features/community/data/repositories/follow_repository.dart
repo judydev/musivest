@@ -33,6 +33,11 @@ class FollowRepository implements IFollowRepository {
   }
 
   @override
+  Future<int> getFollowerCount(String userId) async {
+    return _datasource.getFollowerCount(userId);
+  }
+
+  @override
   Future<List<UserFollow>> getFollowers(String userId,
       {int limit = 50, int offset = 0}) async {
     return _datasource.getFollowers(userId, limit: limit, offset: offset);

@@ -6,6 +6,7 @@ import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/auth/domain/repositories/auth_repository_interface.dart';
 import 'package:musivest/features/auth/presentation/view/auth_view.dart';
 import 'package:musivest/features/auth/presentation/viewmodel/auth_view_model.dart';
+import 'package:musivest/features/community/data/repositories/follow_repository.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
@@ -122,6 +123,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
         List<TrackInvestments> items,
         Map<String, int> investorCounts,
         int avgTastemakerScore,
+        ProfileStats profileStats,
       })> _dataFuture = _loadAccountData();
 
   Future<
@@ -129,6 +131,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
         List<TrackInvestments> items,
         Map<String, int> investorCounts,
         int avgTastemakerScore,
+        ProfileStats profileStats,
       })> _loadAccountData() async {
     final tastemakerData = await TastemakerScoresCache.instance.getOrFetch();
     final allItems = tastemakerData.trackInvestmentsList;
@@ -138,18 +141,34 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
         .toList();
     final trackIds = items.map((ti) => ti.track.id).toList();
 
-    final repo = InvestmentRepository();
-    final investorCounts = await repo.getInvestorCountsByTrackIds(trackIds);
+    final investRepo = InvestmentRepository();
+    final followRepo = FollowRepository();
+
+    final results = await Future.wait([
+      investRepo.getInvestorCountsByTrackIds(trackIds),
+      investRepo.getInvestmentCountByUserId(widget.user.id),
+      followRepo.getFollowerCount(widget.user.id),
+    ]);
+    final investorCounts = results[0] as Map<String, int>;
+    final investmentCount = results[1] as int;
+    final followerCount = results[2] as int;
 
     final scores = tastemakerData.scores;
     final avgTastemakerScore = scores.isEmpty
         ? 75
         : (scores.reduce((a, b) => a + b) / scores.length).round();
 
+    final profileStats = ProfileStats(
+      followers: followerCount,
+      investments: investmentCount,
+      investors: widget.user.isArtist ? 0 : null,
+    );
+
     return (
       items: items,
       investorCounts: investorCounts,
       avgTastemakerScore: avgTastemakerScore,
+      profileStats: profileStats,
     );
   }
 
@@ -160,6 +179,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
           List<TrackInvestments> items,
           Map<String, int> investorCounts,
           int avgTastemakerScore,
+          ProfileStats profileStats,
         })>(
       future: _dataFuture,
       builder: (context, snapshot) {
@@ -186,6 +206,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
         final items = data?.items ?? [];
         final investorCounts = data?.investorCounts ?? {};
         final avgTastemakerScore = data?.avgTastemakerScore ?? 75;
+        final profileStats = data?.profileStats;
         return Scaffold(
           appBar: AppBar(
             title: const Text('My Account'),
@@ -209,6 +230,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
               ProfileHeader(
                 user: widget.user,
                 tastemakerScore: avgTastemakerScore,
+                stats: profileStats,
               ),
               Expanded(
                 child: items.isEmpty

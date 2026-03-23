@@ -74,7 +74,6 @@ RELEASE_OVERRIDES = {
     "distant-lover": "21cf4da2-8b30-4acd-b69a-87da9fa76227",  # Marvin Gaye - Let's Get It On
     "answer-love-myself": "0e791714-b3e3-4daf-bb00-ac1926597cd7",  # BTS - LOVE YOURSELF Answer
     "share-the-house": "64bfea34-dc6a-4739-86a1-34a8b500cae0",  # Ewan McVicar - Share the House
-    "im-cake": "a628b4d8-dced-43dd-acb4-52555c04c560",  # Confidence Man - Tilt
     "made-it-on-your-own": "1b5b1480-61bc-4217-bc90-271327373e75",  # Yeat - 2093
     "choosing-texas": "9cd8ebb9-935f-4963-8e36-568e9da9d4ff",  # Ella Langley - Choosin' Texas
 }

@@ -66,6 +66,27 @@ class SupabaseInvestmentDatasource {
         .toList();
   }
 
+  /// Returns the number of distinct tracks the user has invested in.
+  Future<int> getInvestmentCountByUserId(String? userId) async {
+    final id = (userId == null || userId.trim().isEmpty) ? _currentUserId : userId;
+    if (id == null || id.isEmpty) return 0;
+
+    final response = await _client
+        .from(_table)
+        .select('track_id')
+        .eq('user_id', id);
+
+    final list = response as List?;
+    if (list == null) return 0;
+
+    final distinct = <String>{};
+    for (final e in list) {
+      final trackId = (e as Map<String, dynamic>)['track_id']?.toString() ?? '';
+      if (trackId.isNotEmpty) distinct.add(trackId);
+    }
+    return distinct.length;
+  }
+
   /// Returns the count of distinct users who have invested in each track.
   /// Keys are track IDs, values are investor counts.
   Future<Map<String, int>> getInvestorCountsByTrackIds(

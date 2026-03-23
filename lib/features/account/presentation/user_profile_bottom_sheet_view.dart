@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:musivest/features/account/presentation/profile_header.dart';
 import 'package:musivest/features/auth/data/datasources/supabase_auth_provider.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
+import 'package:musivest/features/community/data/repositories/follow_repository.dart';
 import 'package:musivest/features/community/presentation/follow_button.dart';
 import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
@@ -15,6 +16,20 @@ class UserProfileBottomSheetView extends StatelessWidget {
 
   final AppUser user;
 
+  static Future<ProfileStats> _loadProfileStats(AppUser user) async {
+    final followRepo = FollowRepository();
+    final investRepo = InvestmentRepository();
+    final results = await Future.wait<int>([
+      followRepo.getFollowerCount(user.id),
+      investRepo.getInvestmentCountByUserId(user.id),
+    ]);
+    return ProfileStats(
+      followers: results[0],
+      investments: results[1],
+      investors: user.isArtist ? 0 : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -22,22 +37,28 @@ class UserProfileBottomSheetView extends StatelessWidget {
         leading: null,
         automaticallyImplyLeading: false,
       ),
-      body: Column(
-        children: [
-          const SizedBox(height: 10),
-          ProfileHeader(user: user),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: FollowButton(userId: user.id),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: _InvestmentActivityTabContent(user: user),
-            ),
-          ),
-        ],
+      body: FutureBuilder<ProfileStats>(
+        future: _loadProfileStats(user),
+        builder: (context, snapshot) {
+          final stats = snapshot.data;
+          return Column(
+            children: [
+              const SizedBox(height: 10),
+              ProfileHeader(user: user, stats: stats),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: FollowButton(userId: user.id),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: _InvestmentActivityTabContent(user: user),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

@@ -16,6 +16,9 @@ abstract interface class IFollowRepository {
   /// Returns follow relationships where current user is the follower.
   Future<List<UserFollow>> getFollowing({int limit = 10, int offset = 0});
 
+  /// Returns the number of followers for [userId].
+  Future<int> getFollowerCount(String userId);
+
   /// Returns follow relationships where [userId] is being followed.
   Future<List<UserFollow>> getFollowers(String userId, {int limit = 10, int offset = 0});
 

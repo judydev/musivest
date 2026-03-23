@@ -11,6 +11,11 @@ class InvestmentRepository {
 
   final SupabaseInvestmentDatasource _datasource;
 
+  /// Returns the number of distinct tracks the user has invested in.
+  Future<int> getInvestmentCountByUserId(String? userId) async {
+    return _datasource.getInvestmentCountByUserId(userId);
+  }
+
   /// Fetches investments for a user, grouped by track. When [userId] is null
   /// or empty, uses the current authenticated user.
   Future<List<TrackInvestments>> getTrackInvestmentsByUserId(String? userId) async {
