@@ -110,7 +110,7 @@ class _MainScreenState extends State<MainScreen>
   List<Widget> get _pages => [
         HomePage(currentUser: _currentUser),
         _isLoggedInWithEmail
-            ? const InvestmentMainPage()
+            ? InvestmentMainPage(currentUser: _currentUser!)
             : AuthView(viewModel: widget.authViewModel),
         const CommunityPage(),
         _isLoggedIn

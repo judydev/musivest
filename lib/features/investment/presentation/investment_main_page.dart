@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
+import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/account/presentation/wallet_value.dart';
 import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
 import 'package:musivest/features/investment/data/repositories/popularity_repository.dart';
@@ -19,7 +20,9 @@ String _formatAmount(double amount) {
 }
 
 class InvestmentMainPage extends StatelessWidget {
-  const InvestmentMainPage({super.key});
+  const InvestmentMainPage({super.key, required this.currentUser});
+
+  final AppUser currentUser;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +46,7 @@ class InvestmentMainPage extends StatelessWidget {
         final trackScores = data?.scores ?? [];
         final trackPercentChanges = data?.percentChanges ?? [];
         return _InvestmentMainPageContent(
+          currentUser: currentUser,
           trackInvestmentsList: list,
           trackScores: trackScores,
           trackPercentChanges: trackPercentChanges,
@@ -54,11 +58,13 @@ class InvestmentMainPage extends StatelessWidget {
 
 class _InvestmentMainPageContent extends StatefulWidget {
   const _InvestmentMainPageContent({
+    required this.currentUser,
     required this.trackInvestmentsList,
     required this.trackScores,
     required this.trackPercentChanges,
   });
 
+  final AppUser currentUser;
   final List<TrackInvestments> trackInvestmentsList;
   final List<int> trackScores;
   final List<double> trackPercentChanges;
@@ -132,7 +138,10 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
                         children: [
                           Positioned(
                             top: avatarTop,
-                            child: const ProfileAvatar(size: AvatarSize.large),
+                            child: ProfileAvatar(
+                              size: AvatarSize.large,
+                              imageUrl: widget.currentUser.avatarUrl,
+                            ),
                           ),
                           Positioned(
                             left: scoreLeft,
@@ -189,6 +198,7 @@ class _TrackListTab extends StatelessWidget {
     );
     final percentChange =
         index < trackPercentChanges.length ? trackPercentChanges[index] : defaultPercentChange;
+    final score = index < trackScores.length ? trackScores[index] : defaultTastemakerScore;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => _TrackDetailsView(
@@ -196,6 +206,7 @@ class _TrackListTab extends StatelessWidget {
           trackInvestments: trackInvestments,
           amount: totalAmount,
           percentChange: percentChange,
+          score: score,
         ),
       ),
     );
@@ -414,11 +425,13 @@ class _TrackDetailsView extends StatelessWidget {
     required this.trackInvestments,
     required this.amount,
     required this.percentChange,
+    required this.score,
   });
 
   final TrackInvestments trackInvestments;
   final double amount;
   final double percentChange;
+  final int score;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +459,7 @@ class _TrackDetailsView extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     mainAxisSize: MainAxisSize.max,
                     children: [
-                      ScoreBadge(score: 52, badgeSize: ScoreBadgeSize.medium),
+                      ScoreBadge(score: score, badgeSize: ScoreBadgeSize.medium),
                       Text(
                         track.trackName,
                         style: theme.textTheme.titleMedium?.copyWith(
