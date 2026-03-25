@@ -29,14 +29,15 @@ class TrackMetadataDatasource {
 
       final artistId = t['artistId'] as String? ?? '';
       final artistMap = artistById[artistId];
+      final artworkUrl = (t['artworkUrl'] as String?) ?? '';
 
       result[trackId] = Track(
         id: trackId,
         artistId: artistId,
-        artworkUrl: (t['artworkUrl'] as String?) ?? '',
+        artworkUrl: artworkUrl,
         artistName: (artistMap?['artistName'] as String?) ?? 'Unknown',
         trackName: (t['trackName'] as String?) ?? trackId,
-        artistImageUrl: '',
+        artistImageUrl: artworkUrl,
         youtubeUrl: (t['youtubeUrl'] as String?) ?? '',
         videoAssetPath: (t['videoAssetPath'] as String?) ?? '',
         autoAssetPath: (t['autoAssetPath'] as String?) ?? '',

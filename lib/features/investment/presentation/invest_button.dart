@@ -25,16 +25,20 @@ class InvestButton extends StatelessWidget {
         visualDensity: VisualDensity.compact,
       ),
       onPressed: () {
+        final t = track;
+        final artistImg = t != null && t.artistImageUrl.isNotEmpty
+            ? t.artistImageUrl
+            : (t != null && t.artworkUrl.isNotEmpty ? t.artworkUrl : null);
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => InvestPage1(
-              trackId: track?.id ?? '',
-              artistId: track?.artistId ?? '',
-              artistName: track?.artistName ?? '',
-              trackName: track?.trackName ?? '',
-              artistImageUrl: track?.artistImageUrl,
-              artworkUrl: track?.artworkUrl,
+              trackId: t?.id ?? '',
+              artistId: t?.artistId ?? '',
+              artistName: t?.artistName ?? '',
+              trackName: t?.trackName ?? '',
+              artistImageUrl: artistImg,
+              artworkUrl: t != null && t.artworkUrl.isNotEmpty ? t.artworkUrl : null,
             ),
           ),
         );

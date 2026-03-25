@@ -92,7 +92,7 @@ class _InvestPage1State extends State<InvestPage1> {
                             return LineChart(points: points);
                           },
                         ),
-                    ),
+                      ),
                     ),
                   ],
                 ),
@@ -294,7 +294,7 @@ class _OrderFormState extends State<_OrderForm> {
           content: Text('${widget.modeLabel} order confirmed'),
         ),
       );
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -5,7 +5,9 @@ import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/account/presentation/wallet_value.dart';
 import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
 import 'package:musivest/features/investment/data/repositories/popularity_repository.dart';
+import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
+import 'package:musivest/features/investment/presentation/invest_page1.dart';
 import 'package:musivest/features/investment/presentation/investment_amount.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
@@ -19,14 +21,26 @@ String _formatAmount(double amount) {
   return '\$${amount.toStringAsFixed(2)}';
 }
 
-class InvestmentMainPage extends StatelessWidget {
+class InvestmentMainPage extends StatefulWidget {
   const InvestmentMainPage({super.key, required this.currentUser});
 
   final AppUser currentUser;
 
   @override
+  State<InvestmentMainPage> createState() => _InvestmentMainPageState();
+}
+
+class _InvestmentMainPageState extends State<InvestmentMainPage> {
+  int _dataGeneration = 0;
+
+  void _refreshInvestmentData() {
+    setState(() => _dataGeneration++);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return FutureBuilder<TastemakerScoresResult>(
+      key: ValueKey(_dataGeneration),
       future: TastemakerScoresCache.instance.getOrFetch(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -46,10 +60,11 @@ class InvestmentMainPage extends StatelessWidget {
         final trackScores = data?.scores ?? [];
         final trackPercentChanges = data?.percentChanges ?? [];
         return _InvestmentMainPageContent(
-          currentUser: currentUser,
+          currentUser: widget.currentUser,
           trackInvestmentsList: list,
           trackScores: trackScores,
           trackPercentChanges: trackPercentChanges,
+          onInvestmentsChanged: _refreshInvestmentData,
         );
       },
     );
@@ -62,12 +77,14 @@ class _InvestmentMainPageContent extends StatefulWidget {
     required this.trackInvestmentsList,
     required this.trackScores,
     required this.trackPercentChanges,
+    required this.onInvestmentsChanged,
   });
 
   final AppUser currentUser;
   final List<TrackInvestments> trackInvestmentsList;
   final List<int> trackScores;
   final List<double> trackPercentChanges;
+  final VoidCallback onInvestmentsChanged;
 
   @override
   State<_InvestmentMainPageContent> createState() => _InvestmentMainPageContentState();
@@ -161,6 +178,7 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
                         trackInvestmentsList: list,
                         trackScores: trackScores,
                         trackPercentChanges: trackPercentChanges,
+                        onInvestmentsChanged: widget.onInvestmentsChanged,
                       ),
                       _MyAnalyticsTab(
                         trackInvestmentsList: list,
@@ -181,17 +199,19 @@ class _TrackListTab extends StatelessWidget {
     required this.trackInvestmentsList,
     required this.trackScores,
     required this.trackPercentChanges,
+    required this.onInvestmentsChanged,
   });
 
   final List<TrackInvestments> trackInvestmentsList;
   final List<int> trackScores;
   final List<double> trackPercentChanges;
+  final VoidCallback onInvestmentsChanged;
 
-  void _onTrackTap(
+  Future<void> _onTrackTap(
     BuildContext context,
     TrackInvestments trackInvestments,
     int index,
-  ) {
+  ) async {
     final totalAmount = trackInvestments.trackInvestments.fold<double>(
       0,
       (sum, ti) => sum + ti.investmentAmount,
@@ -199,7 +219,7 @@ class _TrackListTab extends StatelessWidget {
     final percentChange =
         index < trackPercentChanges.length ? trackPercentChanges[index] : defaultPercentChange;
     final score = index < trackScores.length ? trackScores[index] : defaultTastemakerScore;
-    Navigator.of(context).push(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (context) => _TrackDetailsView(
           key: ValueKey(trackInvestments.id),
@@ -207,6 +227,7 @@ class _TrackListTab extends StatelessWidget {
           amount: totalAmount,
           percentChange: percentChange,
           score: score,
+          onInvestmentsChanged: onInvestmentsChanged,
         ),
       ),
     );
@@ -419,28 +440,102 @@ class _MyAnalyticsTab extends StatelessWidget {
   }
 }
 
-class _TrackDetailsView extends StatelessWidget {
+class _TrackDetailsView extends StatefulWidget {
   const _TrackDetailsView({
     super.key,
     required this.trackInvestments,
     required this.amount,
     required this.percentChange,
     required this.score,
+    required this.onInvestmentsChanged,
   });
 
   final TrackInvestments trackInvestments;
   final double amount;
   final double percentChange;
   final int score;
+  final VoidCallback onInvestmentsChanged;
+
+  @override
+  State<_TrackDetailsView> createState() => _TrackDetailsViewState();
+}
+
+class _TrackDetailsViewState extends State<_TrackDetailsView> {
+  late TrackInvestments _trackInvestments = widget.trackInvestments;
+  late double _amount = widget.amount;
+  late double _percentChange = widget.percentChange;
+  late int _score = widget.score;
+
+  Track get _track => _trackInvestments.track;
+
+  String? get _artistImageForInvest {
+    if (_track.artistImageUrl.isNotEmpty) return _track.artistImageUrl;
+    if (_track.artworkUrl.isNotEmpty) return _track.artworkUrl;
+    return null;
+  }
+
+  Future<void> _reloadAfterTrade() async {
+    final data = await TastemakerScoresCache.instance.getOrFetch();
+    if (!mounted) return;
+    final idx =
+        data.trackInvestmentsList.indexWhere((t) => t.track.id == _track.id);
+    if (idx < 0) {
+      setState(() {
+        _trackInvestments = TrackInvestments(
+          id: _trackInvestments.id,
+          track: _track,
+          userId: _trackInvestments.userId,
+          trackInvestments: [],
+        );
+        _amount = 0;
+        _score = defaultTastemakerScore;
+        _percentChange = defaultPercentChange;
+      });
+      return;
+    }
+    final ti = data.trackInvestmentsList[idx];
+    final total = ti.trackInvestments.fold<double>(
+      0,
+      (sum, inv) => sum + inv.investmentAmount,
+    );
+    final sc =
+        idx < data.scores.length ? data.scores[idx] : defaultTastemakerScore;
+    final pc = idx < data.percentChanges.length
+        ? data.percentChanges[idx]
+        : defaultPercentChange;
+    setState(() {
+      _trackInvestments = ti;
+      _amount = total;
+      _score = sc;
+      _percentChange = pc;
+    });
+  }
+
+  Future<void> _openAdjustInvestment() async {
+    final traded = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (context) => InvestPage1(
+          trackId: _track.id,
+          artistId: _track.artistId,
+          artistName: _track.artistName,
+          trackName: _track.trackName,
+          artistImageUrl: _artistImageForInvest,
+          artworkUrl: _track.artworkUrl.isNotEmpty ? _track.artworkUrl : null,
+        ),
+      ),
+    );
+    if (!mounted || traded != true) return;
+    widget.onInvestmentsChanged();
+    await _reloadAfterTrade();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final track = trackInvestments.track;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(track.trackName),
+        title: Text(_track.trackName),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -450,7 +545,7 @@ class _TrackDetailsView extends StatelessWidget {
             Row(
               children: [
                 TrackArtwork(
-                  imageUrl: track.artworkUrl,
+                  imageUrl: _track.artworkUrl,
                   size: TrackArtworkSize.large,
                 ),
                 const SizedBox(width: 16),
@@ -459,9 +554,12 @@ class _TrackDetailsView extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     mainAxisSize: MainAxisSize.max,
                     children: [
-                      ScoreBadge(score: score, badgeSize: ScoreBadgeSize.medium),
+                      ScoreBadge(
+                        score: _score,
+                        badgeSize: ScoreBadgeSize.medium,
+                      ),
                       Text(
-                        track.trackName,
+                        _track.trackName,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -470,7 +568,7 @@ class _TrackDetailsView extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        track.artistName,
+                        _track.artistName,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -480,8 +578,8 @@ class _TrackDetailsView extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
                         child: InvestmentAmount(
-                          amount: amount,
-                          percentChange: percentChange,
+                          amount: _amount,
+                          percentChange: _percentChange,
                         ),
                       ),
                     ],
@@ -492,7 +590,7 @@ class _TrackDetailsView extends StatelessWidget {
             const SizedBox(height: 24),
             Expanded(
               child: FutureBuilder<List<ChartPoint>>(
-                future: PopularityRepository().getTrackPopularityPoints(track.id),
+                future: PopularityRepository().getTrackPopularityPoints(_track.id),
                 builder: (context, snapshot) {
                   final points = snapshot.data ?? [];
                   return LayoutBuilder(
@@ -505,7 +603,22 @@ class _TrackDetailsView extends StatelessWidget {
                 },
               ),
             ),
-            const SizedBox(height: 50),
+            Padding(
+              padding: const EdgeInsets.only(top: 16, bottom: 24),
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: themeBlue,
+                  foregroundColor: Colors.white,
+                  textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                  minimumSize: const Size(double.infinity, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: _openAdjustInvestment,
+                child: const Text('Adjust Investment', style: TextStyle(fontSize: 20)),
+              ),
+            ),
           ],
         ),
       ),
