@@ -9,6 +9,9 @@ import 'package:musivest/features/investment/domain/entities/track_investment.da
 import 'package:musivest/features/investment/presentation/invest_button.dart';
 import 'package:video_player/video_player.dart';
 
+const _kInvestmentCountIcon = 'assets/icons/investment_count_icon.png';
+const _kInvestmentGrowthIcon = 'assets/icons/investment_growth_icon.png';
+
 class FeedCard extends StatelessWidget {
   const FeedCard({
     super.key,
@@ -76,13 +79,31 @@ class FeedCard extends StatelessWidget {
           ),
           // Track media: tap preview to start playback.
           _TrackMedia(track: track),
-          // Bottom stats row.
+          // Bottom stats row: icon + investments | icon + growth %.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _FeedStat(label: 'Investments', value: '$investments'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      _kInvestmentCountIcon,
+                      width: 20,
+                      height: 20,
+                      fit: BoxFit.contain,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '$investments',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 16),
                 FutureBuilder<List<ChartPoint>>(
                   future: TrackPopularityCache.instance.getOrFetch(track.id),
                   builder: (context, snapshot) {
@@ -103,16 +124,29 @@ class FeedCard extends StatelessWidget {
                         ? '—'
                         : '${data >= 0 ? '+' : ''}${data.toStringAsFixed(2)}%';
                     final isPositive = data != null && data >= 0;
-                    return Text(
-                      value,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: data == null
-                            ? theme.colorScheme.onSurfaceVariant
-                            : (isPositive
-                                ? const Color(0xFF0D9488)
-                                : Colors.red),
-                        fontWeight: FontWeight.bold,
-                      ),
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          _kInvestmentGrowthIcon,
+                          width: 20,
+                          height: 20,
+                          fit: BoxFit.contain,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          value,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: data == null
+                                ? theme.colorScheme.onSurfaceVariant
+                                : (isPositive
+                                    ? const Color(0xFF0D9488)
+                                    : Colors.red),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
@@ -276,30 +310,3 @@ class _TrackMediaState extends State<_TrackMedia> {
   }
 }
 
-class _FeedStat extends StatelessWidget {
-  const _FeedStat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
-}

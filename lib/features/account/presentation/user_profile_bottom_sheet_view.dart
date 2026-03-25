@@ -8,7 +8,21 @@ import 'package:musivest/features/feed/presentation/feed_card.dart';
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 
-class UserProfileBottomSheetView extends StatelessWidget {
+Future<ProfileStats> _loadUserProfileStats(AppUser user) async {
+  final followRepo = FollowRepository();
+  final investRepo = InvestmentRepository();
+  final results = await Future.wait<int>([
+    followRepo.getFollowerCount(user.id),
+    investRepo.getInvestmentCountByUserId(user.id),
+  ]);
+  return ProfileStats(
+    followers: results[0],
+    investments: results[1],
+    investors: user.isArtist ? 0 : null,
+  );
+}
+
+class UserProfileBottomSheetView extends StatefulWidget {
   const UserProfileBottomSheetView({
     super.key,
     required this.user,
@@ -16,18 +30,33 @@ class UserProfileBottomSheetView extends StatelessWidget {
 
   final AppUser user;
 
-  static Future<ProfileStats> _loadProfileStats(AppUser user) async {
-    final followRepo = FollowRepository();
-    final investRepo = InvestmentRepository();
-    final results = await Future.wait<int>([
-      followRepo.getFollowerCount(user.id),
-      investRepo.getInvestmentCountByUserId(user.id),
-    ]);
-    return ProfileStats(
-      followers: results[0],
-      investments: results[1],
-      investors: user.isArtist ? 0 : null,
-    );
+  @override
+  State<UserProfileBottomSheetView> createState() =>
+      _UserProfileBottomSheetViewState();
+}
+
+class _UserProfileBottomSheetViewState extends State<UserProfileBottomSheetView> {
+  late Future<ProfileStats> _statsFuture;
+  Future<List<TrackInvestments>>? _investmentsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _assignFutures();
+  }
+
+  void _assignFutures() {
+    _statsFuture = _loadUserProfileStats(widget.user);
+    _investmentsFuture = SupabaseAuthProvider.hasActiveSession
+        ? InvestmentRepository().getTrackInvestmentsByUserId(widget.user.id)
+        : null;
+  }
+
+  Future<void> _onRefresh() async {
+    setState(_assignFutures);
+    await _statsFuture;
+    final inv = _investmentsFuture;
+    if (inv != null) await inv;
   }
 
   @override
@@ -37,88 +66,136 @@ class UserProfileBottomSheetView extends StatelessWidget {
         leading: null,
         automaticallyImplyLeading: false,
       ),
-      body: FutureBuilder<ProfileStats>(
-        future: _loadProfileStats(user),
-        builder: (context, snapshot) {
-          final stats = snapshot.data;
-          return Column(
-            children: [
-              const SizedBox(height: 10),
-              ProfileHeader(user: user, stats: stats),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: FollowButton(userId: user.id),
+      body: Column(
+        children: [
+          const SizedBox(height: 10),
+          FutureBuilder<ProfileStats>(
+            future: _statsFuture,
+            builder: (context, snapshot) {
+              return ProfileHeader(
+                user: widget.user,
+                stats: snapshot.data,
+              );
+            },
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FollowButton(userId: widget.user.id),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: _InvestmentList(
+                investmentsFuture: _investmentsFuture,
+                onRefresh: _onRefresh,
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: _InvestmentActivityTabContent(user: user),
-                ),
-              ),
-            ],
-          );
-        },
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Investment feed history: list of investment activities using FeedCard.
-class _InvestmentActivityTabContent extends StatelessWidget {
-  const _InvestmentActivityTabContent({required this.user});
+class _InvestmentList extends StatelessWidget {
+  const _InvestmentList({
+    required this.investmentsFuture,
+    required this.onRefresh,
+  });
 
-  final AppUser user;
+  final Future<List<TrackInvestments>>? investmentsFuture;
+  final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    if (!SupabaseAuthProvider.hasActiveSession) {
-      return Center(
-        child: Text(
-          'Please log in first',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+    if (investmentsFuture == null) {
+      return RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          children: [
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.25,
+            ),
+            Center(
+              child: Text(
+                'Please log in first',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
               ),
+            ),
+          ],
         ),
       );
     }
 
     return FutureBuilder<List<TrackInvestments>>(
-      future: InvestmentRepository().getTrackInvestmentsByUserId(user.id),
+      future: investmentsFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
-          return Center(
-            child: Text(
-              'Failed to load investments: ${snapshot.error}',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
+          return RefreshIndicator(
+            onRefresh: onRefresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              children: [
+                SizedBox(
+                  height: MediaQuery.sizeOf(context).height * 0.2,
+                ),
+                Center(
+                  child: Text(
+                    'Failed to load investments: ${snapshot.error}',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                   ),
+                ),
+              ],
             ),
           );
         }
         final items = snapshot.data ?? [];
         if (items.isEmpty) {
-          return Center(
-            child: Text(
-              'No investments yet',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+          return RefreshIndicator(
+            onRefresh: onRefresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              children: [
+                SizedBox(
+                  height: MediaQuery.sizeOf(context).height * 0.25,
+                ),
+                Center(
+                  child: Text(
+                    'No investments yet',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                   ),
+                ),
+              ],
             ),
           );
         }
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: FeedCard(trackInvestments: items[index]),
-            );
-          },
+        return RefreshIndicator(
+          onRefresh: onRefresh,
+          child: ListView.builder(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: FeedCard(trackInvestments: items[index]),
+              );
+            },
+          ),
         );
       },
     );

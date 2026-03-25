@@ -441,9 +441,9 @@
     "autoAssetPath": "assets/media/audios/things-we-do-for-love.wav"
   },
   {
-    "id": "answer-love-myself",
-    "trackName": "Answer: Love Myself",
-    "artworkUrl": "https://coverartarchive.org/release/0e791714-b3e3-4daf-bb00-ac1926597cd7/20759834301-500.jpg",
+    "id": "swim",
+    "trackName": "SWIM",
+    "artworkUrl": "https://cdn-images.dzcdn.net/images/cover/bc586ab04114ce701eaabf8457d78fb2/500x500-000000-80-0-0.jpg",
     "videoAssetPath": "",
     "spotifyUrl": "",
     "artistId": "bts",
@@ -452,7 +452,7 @@
   {
     "id": "una-aventura",
     "trackName": "Una Aventura",
-    "artworkUrl": "https://coverartarchive.org/release/6c5fb647-7312-4321-8fc6-ad7b3fe6ed86/32520341244-500.jpg",
+    "artworkUrl": "https://cdn-images.dzcdn.net/images/cover/88c97d39bb28907a2fedddb4e3325403/500x500-000000-80-0-0.jpg",
     "videoAssetPath": "",
     "spotifyUrl": "",
     "artistId": "ozuna",
