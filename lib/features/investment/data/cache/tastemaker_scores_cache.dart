@@ -4,7 +4,53 @@ import 'package:musivest/features/investment/data/cache/user_track_investments_c
 import 'package:musivest/features/investment/data/repositories/popularity_repository.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/domain/services/investment_service.dart';
+import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Earliest date the user first put money into this track (first buy). If there
+/// are no positive lots, falls back to the earliest transaction date.
+DateTime? _earliestFirstInvestmentDate(TrackInvestments ti) {
+  final txs = ti.trackInvestments;
+  if (txs.isEmpty) return null;
+  final buys = txs.where((t) => t.investmentAmount > 0).toList();
+  final pool = buys.isNotEmpty ? buys : txs;
+  return pool
+      .map((t) => t.investmentDate)
+      .reduce((a, b) => a.isBefore(b) ? a : b);
+}
+
+DateTime _monthStart(DateTime d) => DateTime(d.year, d.month);
+
+/// Popularity score at the user's initial investment month.
+/// If that month is missing from [points], uses the latest available month
+/// before it. If none exists, falls back to the earliest point.
+double? _popularityAtInitialInvestmentMonth(
+  List<ChartPoint> points,
+  DateTime firstInvestmentDate,
+) {
+  if (points.isEmpty) return null;
+  final targetMonth = _monthStart(firstInvestmentDate);
+
+  // Prefer the exact investment month.
+  for (final p in points) {
+    if (_monthStart(p.date) == targetMonth) {
+      return p.amount;
+    }
+  }
+
+  // Otherwise, use the latest month before the target month.
+  ChartPoint? best;
+  for (final p in points) {
+    final month = _monthStart(p.date);
+    if (!month.isAfter(targetMonth)) {
+      if (best == null || month.isAfter(_monthStart(best.date))) {
+        best = p;
+      }
+    }
+  }
+  if (best != null) return best.amount;
+  return points.first.amount;
+}
 
 /// Cached result: track investments with their tastemaker scores and percent changes.
 typedef TastemakerScoresResult = ({
@@ -35,27 +81,37 @@ Future<TastemakerScoresResult> computeTastemakerScoresForTracks(
   final scores = <int>[];
   final percentChanges = <double>[];
 
-  for (final points in allPoints) {
-    if (points.length >= 2) {
-      final first = points.first.amount;
-      final last = points.last.amount;
-      if (first != 0) {
-        final yieldPercentage =
-            service.calculateTrackPopularityChangePercentage(
-          currentPopularity: last,
-          entryPopularity: first,
-        );
-        scores.add(
-          service.calculateTrackTastemakerScore(yieldPercentage: yieldPercentage),
-        );
-        percentChanges.add(yieldPercentage);
-      } else {
-        scores.add(defaultTastemakerScore);
-        percentChanges.add(defaultPercentChange);
-      }
-    } else {
+  for (var i = 0; i < list.length; i++) {
+    final ti = list[i];
+    final points = [...allPoints[i]]..sort((a, b) => a.date.compareTo(b.date));
+    if (points.length < 2) {
       scores.add(defaultTastemakerScore);
       percentChanges.add(defaultPercentChange);
+      continue;
+    }
+
+    final entryDate = _earliestFirstInvestmentDate(ti);
+    if (entryDate == null) {
+      scores.add(defaultTastemakerScore);
+      percentChanges.add(defaultPercentChange);
+      continue;
+    }
+
+    final entryPopularity = _popularityAtInitialInvestmentMonth(points, entryDate);
+    final last = points.last.amount;
+    if (entryPopularity == null || entryPopularity == 0) {
+      scores.add(defaultTastemakerScore);
+      percentChanges.add(defaultPercentChange);
+    } else {
+      final yieldPercentage =
+          service.calculateTrackPopularityChangePercentage(
+        currentPopularity: last,
+        entryPopularity: entryPopularity,
+      );
+      scores.add(
+        service.calculateTrackTastemakerScore(yieldPercentage: yieldPercentage),
+      );
+      percentChanges.add(yieldPercentage);
     }
   }
 
@@ -104,12 +160,13 @@ class TastemakerScoresCache {
   final PopularityRepository _popularityRepository;
 
   static const _defaultTtl = Duration(minutes: 5);
+  static const _cacheVersion = 'v2';
 
   /// Returns cached track investments with scores and percent changes.
   Future<TastemakerScoresResult> getOrFetch({Duration? ttl}) async {
     final userId = Supabase.instance.client.auth.currentUser?.id ?? '';
     return _cache.getOrFetch(
-      'tastemaker:$userId',
+      'tastemaker:$userId:$_cacheVersion',
       () => _computeScores(),
       ttl: ttl ?? _defaultTtl,
     );
