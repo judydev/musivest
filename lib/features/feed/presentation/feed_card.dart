@@ -266,7 +266,7 @@ class _TrackMediaState extends State<_TrackMedia> {
               ? Image.network(
                   imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _mediaFallback(theme),
+                  errorBuilder: (_, _, _) => _mediaFallback(theme),
                 )
               : _mediaFallback(theme),
           if (hasAudio)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:musivest/core/constants.dart';
 import 'package:musivest/features/account/presentation/account_settings_page.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/account/presentation/profile_header.dart';
@@ -155,7 +156,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
 
     final scores = tastemakerData.scores;
     final avgTastemakerScore = scores.isEmpty
-        ? 75
+        ? defaultTastemakerScore
         : (scores.reduce((a, b) => a + b) / scores.length).round();
 
     final profileStats = ProfileStats(
@@ -205,7 +206,7 @@ class _SignedInAccountViewState extends State<_SignedInAccountView> {
         final data = snapshot.data;
         final items = data?.items ?? [];
         final investorCounts = data?.investorCounts ?? {};
-        final avgTastemakerScore = data?.avgTastemakerScore ?? 75;
+        final avgTastemakerScore = data?.avgTastemakerScore ?? 0;
         final profileStats = data?.profileStats;
         return Scaffold(
           appBar: AppBar(

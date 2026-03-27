@@ -5,8 +5,12 @@ import 'package:musivest/features/account/presentation/user_profile_bottom_sheet
 import 'package:musivest/features/auth/data/datasources/supabase_auth_provider.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 // import 'package:musivest/features/charts/data/repositories/charts_repository.dart';
+import 'package:musivest/core/constants.dart';
 import 'package:musivest/features/community/data/repositories/follow_repository.dart';
+import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
 import 'package:musivest/features/investment/data/fakedata.dart';
+import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
+import 'package:musivest/features/investment/data/repositories/popularity_repository.dart';
 import 'package:musivest/features/investment/presentation/score_badge.dart';
 
 class CommunityPage extends StatelessWidget {
@@ -79,10 +83,15 @@ class _CommunityListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final percentStyle = TextStyle(
-      color: percentChange.startsWith('+') ? Colors.green : Colors.red,
-      fontWeight: FontWeight.w500,
-    );
+    final percentStyle = percentChange == '—'
+        ? theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w500,
+          )
+        : TextStyle(
+            color: percentChange.startsWith('+') ? Colors.green : Colors.red,
+            fontWeight: FontWeight.w500,
+          );
 
     return Row(
       children: [
@@ -152,7 +161,7 @@ class _TastemakerListTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: tile,
-      ),
+      ), 
     );
   }
 }
@@ -526,6 +535,8 @@ class _TastemakersTabState extends State<_TastemakersTab> {
 
   final _followRepository = FollowRepository();
   final _cachedUsers = <AppUser>[];
+  /// Per-user average tastemaker score and avg portfolio % change label.
+  final _statsByUserId = <String, ({int score, String percent})>{};
   bool _isLoading = false;
   bool _hasMore = true;
   int _offset = 0;
@@ -559,11 +570,45 @@ class _TastemakersTabState extends State<_TastemakersTab> {
       setState(() {
         _connectionFilterSelected = !_connectionFilterSelected;
         _cachedUsers.clear();
+        _statsByUserId.clear();
         _offset = 0;
         _hasMore = true;
       });
       _loadMore();
     }
+  }
+
+  Future<void> _loadTastemakerStatsForCachedUsers() async {
+    final need = _cachedUsers
+        .where((u) => !_statsByUserId.containsKey(u.id))
+        .toList();
+    if (need.isEmpty) return;
+
+    final repo = InvestmentRepository();
+    final pop = PopularityRepository();
+    final entries = await Future.wait(need.map((u) async {
+      try {
+        final list = await repo.getTrackInvestmentsByUserId(u.id);
+        final computed = await computeTastemakerScoresForTracks(list, pop);
+        final agg = aggregateTastemakerDisplayStats(computed);
+        return MapEntry(
+          u.id,
+          (score: agg.avgScore, percent: agg.percentLabel),
+        );
+      } catch (_) {
+        return MapEntry(
+          u.id,
+          (score: defaultTastemakerScore, percent: '—'),
+        );
+      }
+    }));
+
+    if (!mounted) return;
+    setState(() {
+      for (final e in entries) {
+        _statsByUserId[e.key] = e.value;
+      }
+    });
   }
 
   Future<void> _loadMore() async {
@@ -586,6 +631,7 @@ class _TastemakersTabState extends State<_TastemakersTab> {
         _hasMore = users.length >= _pageSize;
         _isLoading = false;
       });
+      await _loadTastemakerStatsForCachedUsers();
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -647,14 +693,15 @@ class _TastemakersTabState extends State<_TastemakersTab> {
                       }
                       final user = _cachedUsers[index];
                       final name = user.username ?? 'User';
+                      final stat = _statsByUserId[user.id];
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
                         child: _TastemakerListTile(
                           rank: index + 1,
                           avatarUrl: user.avatarUrl,
                           name: name,
-                          percentChange: '—',
-                          score: 0,
+                          percentChange: stat?.percent ?? '—',
+                          score: stat?.score ?? defaultTastemakerScore,
                           onTap: () {
                             showModalBottomSheet<void>(
                               context: context,

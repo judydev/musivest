@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:musivest/core/constants.dart';
 
 class InvestmentService {
   double calculateTrackPopularityChangePercentage({required double currentPopularity, required double entryPopularity}) {
@@ -24,7 +25,7 @@ class InvestmentService {
   int calculateTrackTastemakerScore({
     required double yieldPercentage,
   }) {
-    const int base = 75;
+    final base = defaultTastemakerScore;
 
     int score;
     if (yieldPercentage >= 0) {
