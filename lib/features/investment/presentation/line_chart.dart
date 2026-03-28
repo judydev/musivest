@@ -8,6 +8,22 @@ class ChartPoint {
   final double amount;
 }
 
+DateTime _monthStart(DateTime d) => DateTime(d.year, d.month);
+
+List<ChartPoint> _recentThreeMonthPoints(List<ChartPoint> points) {
+  if (points.isEmpty) return [];
+  final now = DateTime.now();
+  final startMonth = DateTime(now.year, now.month - 2);
+  final endExclusive = DateTime(now.year, now.month + 1);
+  final result = points
+      .where((p) =>
+          !_monthStart(p.date).isBefore(startMonth) &&
+          _monthStart(p.date).isBefore(endExclusive))
+      .toList()
+    ..sort((a, b) => a.date.compareTo(b.date));
+  return result;
+}
+
 /// UI-only line chart. X-axis = date, Y-axis = investment amount.
 class LineChart extends StatelessWidget {
   const LineChart({
@@ -37,8 +53,9 @@ class LineChart extends StatelessWidget {
         final chartHeight = maxHeight.isFinite && hasTitle
             ? (maxHeight - titleAreaHeight).clamp(0.0, height)
             : height;
+        final windowedPoints = _recentThreeMonthPoints(points);
 
-        final chartContent = points.isEmpty
+        final chartContent = windowedPoints.isEmpty
             ? SizedBox(
                 height: chartHeight,
                 child: Center(
@@ -54,7 +71,7 @@ class LineChart extends StatelessWidget {
                 height: chartHeight,
                 child: CustomPaint(
                   painter: _LineChartPainter(
-                    points: points,
+                    points: windowedPoints,
                     textStyle: theme.textTheme.labelSmall!,
                     color: theme.colorScheme.primary,
                     gridColor: theme.colorScheme.outline.withAlpha(64),
@@ -123,10 +140,12 @@ class _LineChartPainter extends CustomPainter {
     final maxX = dates.last.millisecondsSinceEpoch.toDouble();
     final minY = amounts.reduce((a, b) => a < b ? a : b);
     final maxY = amounts.reduce((a, b) => a > b ? a : b);
-    final rangeX = maxX - minX;
+    final rangeX = (maxX - minX).clamp(1.0, double.infinity);
     final rangeY = (maxY - minY).clamp(1.0, double.infinity);
+    final singleX = dates.length == 1;
 
     double xToChart(DateTime d) {
+      if (singleX) return _paddingLeft + (chartWidth / 2);
       final t = (d.millisecondsSinceEpoch.toDouble() - minX) / rangeX;
       return _paddingLeft + t * chartWidth;
     }

@@ -9,29 +9,13 @@ class SupabasePopularityDatasource {
   final SupabaseClient _client;
   static const _table = 'temp_popularity';
 
-  DateTime? _parseMonthValue(dynamic raw) {
-    if (raw == null) return null;
-    final text = raw.toString().trim();
-    if (text.isEmpty) return null;
-    final parsed = DateTime.tryParse(text);
-    if (parsed != null) return DateTime(parsed.year, parsed.month);
-    final match = RegExp(r'^(\d{4})-(\d{1,2})$').firstMatch(text);
-    if (match == null) return null;
-    final year = int.tryParse(match.group(1)!);
-    final month = int.tryParse(match.group(2)!);
-    if (year == null || month == null || month < 1 || month > 12) {
-      return null;
-    }
-    return DateTime(year, month);
-  }
-
   DateTime? _parsePointDate(Map<String, dynamic> row) {
     final dateText = row['date']?.toString();
     if (dateText != null && dateText.isNotEmpty) {
       final parsedDate = DateTime.tryParse(dateText);
       if (parsedDate != null) return parsedDate;
     }
-    return _parseMonthValue(row['month']);
+    return null;
   }
 
   /// Fetches popularity data points, optionally filtered by [trackId].
@@ -40,11 +24,9 @@ class SupabasePopularityDatasource {
     try {
       final query = _client
           .from(_table)
-          .select('track_id, date, month, score');
+          .select('track_id, date, score');
 
-      final response = await query
-          .order('month', ascending: true)
-          .order('date', ascending: true);
+      final response = await query.order('date', ascending: true);
 
       final list = response as List?;
       if (list == null) return [];
