@@ -7,49 +7,32 @@ import 'package:musivest/features/investment/domain/services/investment_service.
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Earliest date the user first put money into this track (first buy). If there
-/// are no positive lots, falls back to the earliest transaction date.
-DateTime? _earliestFirstInvestmentDate(TrackInvestments ti) {
-  final txs = ti.trackInvestments;
-  if (txs.isEmpty) return null;
-  final buys = txs.where((t) => t.investmentAmount > 0).toList();
-  final pool = buys.isNotEmpty ? buys : txs;
-  return pool
-      .map((t) => t.investmentDate)
-      .reduce((a, b) => a.isBefore(b) ? a : b);
-}
-
 DateTime _monthStart(DateTime d) => DateTime(d.year, d.month);
 
-/// Popularity score at the user's initial investment month.
-/// If that month is missing from [points], uses the latest available month
-/// before it. If none exists, falls back to the earliest point.
-double? _popularityAtInitialInvestmentMonth(
+/// Returns popularity at [target] month start; falls back to latest point
+/// before [target] when there is no exact point on the first day.
+double? _popularityAtMonthStartOrBefore(
   List<ChartPoint> points,
-  DateTime firstInvestmentDate,
+  DateTime target,
 ) {
   if (points.isEmpty) return null;
-  final targetMonth = _monthStart(firstInvestmentDate);
-
-  // Prefer the exact investment month.
+  final targetMonth = _monthStart(target);
   for (final p in points) {
-    if (_monthStart(p.date) == targetMonth) {
+    if (DateTime(p.date.year, p.date.month, p.date.day) == targetMonth) {
       return p.amount;
     }
   }
 
-  // Otherwise, use the latest month before the target month.
   ChartPoint? best;
   for (final p in points) {
-    final month = _monthStart(p.date);
-    if (!month.isAfter(targetMonth)) {
-      if (best == null || month.isAfter(_monthStart(best.date))) {
+    final day = DateTime(p.date.year, p.date.month, p.date.day);
+    if (!day.isAfter(targetMonth)) {
+      if (best == null || day.isAfter(best.date)) {
         best = p;
       }
     }
   }
-  if (best != null) return best.amount;
-  return points.first.amount;
+  return best?.amount;
 }
 
 /// Cached result: track investments with their tastemaker scores and percent changes.
@@ -80,39 +63,44 @@ Future<TastemakerScoresResult> computeTastemakerScoresForTracks(
 
   final scores = <int>[];
   final percentChanges = <double>[];
+  final now = DateTime.now();
+  final thisMonthStart = DateTime(now.year, now.month);
+  final lastMonthStart = DateTime(now.year, now.month - 1);
+  final threeMonthWindowStart = DateTime(now.year, now.month - 2);
+  final windowEndExclusive = DateTime(now.year, now.month + 1);
 
   for (var i = 0; i < list.length; i++) {
-    final ti = list[i];
-    final points = [...allPoints[i]]..sort((a, b) => a.date.compareTo(b.date));
+    final points = [...allPoints[i]]
+        .where((p) =>
+            !_monthStart(p.date).isBefore(threeMonthWindowStart) &&
+            _monthStart(p.date).isBefore(windowEndExclusive))
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
     if (points.length < 2) {
       scores.add(defaultTastemakerScore);
       percentChanges.add(defaultPercentChange);
       continue;
     }
 
-    final entryDate = _earliestFirstInvestmentDate(ti);
-    if (entryDate == null) {
+    final fromPopularity = _popularityAtMonthStartOrBefore(
+      points,
+      lastMonthStart,
+    );
+    final toPopularity = _popularityAtMonthStartOrBefore(points, thisMonthStart);
+    if (fromPopularity == null || toPopularity == null || fromPopularity == 0) {
       scores.add(defaultTastemakerScore);
       percentChanges.add(defaultPercentChange);
       continue;
     }
 
-    final entryPopularity = _popularityAtInitialInvestmentMonth(points, entryDate);
-    final last = points.last.amount;
-    if (entryPopularity == null || entryPopularity == 0) {
-      scores.add(defaultTastemakerScore);
-      percentChanges.add(defaultPercentChange);
-    } else {
-      final yieldPercentage =
-          service.calculateTrackPopularityChangePercentage(
-        currentPopularity: last,
-        entryPopularity: entryPopularity,
-      );
-      scores.add(
-        service.calculateTrackTastemakerScore(yieldPercentage: yieldPercentage),
-      );
-      percentChanges.add(yieldPercentage);
-    }
+    final yieldPercentage = service.calculateTrackPopularityChangePercentage(
+      currentPopularity: toPopularity,
+      entryPopularity: fromPopularity,
+    );
+    scores.add(
+      service.calculateTrackTastemakerScore(yieldPercentage: yieldPercentage),
+    );
+    percentChanges.add(yieldPercentage);
   }
 
   return (
@@ -160,7 +148,7 @@ class TastemakerScoresCache {
   final PopularityRepository _popularityRepository;
 
   static const _defaultTtl = Duration(minutes: 5);
-  static const _cacheVersion = 'v2';
+  static const _cacheVersion = 'v3';
 
   /// Returns cached track investments with scores and percent changes.
   Future<TastemakerScoresResult> getOrFetch({Duration? ttl}) async {

@@ -22,6 +22,63 @@ String _formatAmount(double amount) {
   return '\$${amount.toStringAsFixed(2)}';
 }
 
+DateTime _monthStart(DateTime d) => DateTime(d.year, d.month);
+
+List<ChartPoint> _lastFourMonthsPoints(List<ChartPoint> points) {
+  if (points.isEmpty) return [];
+  final now = DateTime.now();
+  final startMonth = DateTime(now.year, now.month - 3);
+  final endExclusive = DateTime(now.year, now.month + 1);
+  return points
+      .where((p) =>
+          !_monthStart(p.date).isBefore(startMonth) &&
+          _monthStart(p.date).isBefore(endExclusive))
+      .toList()
+    ..sort((a, b) => a.date.compareTo(b.date));
+}
+
+double? _popularityAtOrBeforeMonthStart(
+  List<ChartPoint> points,
+  DateTime targetMonthStart,
+) {
+  ChartPoint? best;
+  for (final p in points) {
+    final day = DateTime(p.date.year, p.date.month, p.date.day);
+    if (!day.isAfter(targetMonthStart)) {
+      if (best == null || day.isAfter(best.date)) best = p;
+    }
+  }
+  return best?.amount;
+}
+
+List<ChartPoint> _threeMonthPercentChangePoints(List<ChartPoint> points) {
+  if (points.isEmpty) return [];
+  final windowed = _lastFourMonthsPoints(points);
+
+  final now = DateTime.now();
+  final monthStarts = <DateTime>[
+    DateTime(now.year, now.month - 2),
+    DateTime(now.year, now.month - 1),
+    DateTime(now.year, now.month),
+  ];
+
+  final result = <ChartPoint>[];
+  for (final monthStart in monthStarts) {
+    final previous = _popularityAtOrBeforeMonthStart(
+      windowed,
+      DateTime(monthStart.year, monthStart.month - 1),
+    );
+    final current = _popularityAtOrBeforeMonthStart(windowed, monthStart);
+    if (previous == null || current == null || previous == 0) {
+      result.add(ChartPoint(date: monthStart, amount: 0));
+      continue;
+    }
+    final pct = ((current - previous) / previous) * 100;
+    result.add(ChartPoint(date: monthStart, amount: pct));
+  }
+  return result;
+}
+
 class InvestmentMainPage extends StatefulWidget {
   const InvestmentMainPage({super.key, required this.currentUser});
 
@@ -417,7 +474,7 @@ class _MyAnalyticsTab extends StatelessWidget {
     return FutureBuilder<List<ChartPoint>>(
       future: PopularityRepository().getAveragePopularityForCurrentUser(),
       builder: (context, snapshot) {
-        final points = snapshot.data ?? [];
+        final points = _threeMonthPercentChangePoints(snapshot.data ?? []);
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -593,7 +650,7 @@ class _TrackDetailsViewState extends State<_TrackDetailsView> {
               child: FutureBuilder<List<ChartPoint>>(
                 future: PopularityRepository().getTrackPopularityPoints(_track.id),
                 builder: (context, snapshot) {
-                  final points = snapshot.data ?? [];
+                  final points = _threeMonthPercentChangePoints(snapshot.data ?? []);
                   return LayoutBuilder(
                     builder: (context, constraints) => LineChart(
                       title: 'Monthly Popularity Percentage Change',
