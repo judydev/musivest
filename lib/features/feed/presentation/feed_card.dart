@@ -1,11 +1,11 @@
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
-import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/investment/data/cache/track_popularity_cache.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 import 'package:musivest/features/investment/domain/services/investment_service.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
+import 'package:musivest/features/investment/presentation/artist_track_list_tile.dart';
 import 'package:musivest/features/investment/presentation/invest_button.dart';
 import 'package:video_player/video_player.dart';
 
@@ -41,40 +41,14 @@ class FeedCard extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                ProfileAvatar(
-                  size: AvatarSize.small,
-                  imageUrl: track.artistImageUrl.isNotEmpty ? track.artistImageUrl : null,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        track.artistName,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        track.trackName,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                InvestButton(track: track),
-              ],
+            child: ArtistTrackListTile(
+              artistName: track.artistName,
+              trackName: track.trackName,
+              imageUrl: track.artistImageUrl.isNotEmpty
+                  ? track.artistImageUrl
+                  : null,
+              trailing: InvestButton(track: track),
+              contentPadding: EdgeInsets.zero,
             ),
           ),
           // Track media: tap preview to start playback.

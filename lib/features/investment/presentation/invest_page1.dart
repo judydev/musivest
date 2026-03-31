@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:musivest/core/constants.dart';
 import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/account/data/repositories/account_repository.dart';
 import 'package:musivest/features/auth/data/datasources/supabase_auth_provider.dart';
+import 'package:musivest/features/investment/data/cache/monthly_popularity_percent_change_cache.dart';
 import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
 import 'package:musivest/features/investment/data/cache/user_track_investments_cache.dart';
 import 'package:musivest/features/investment/data/repositories/investment_repository.dart';
-import 'package:musivest/features/account/presentation/profile_avatar.dart';
+import 'package:musivest/features/investment/presentation/artist_track_list_tile.dart';
 import 'package:musivest/features/investment/presentation/track_artwork.dart';
-import 'package:musivest/features/investment/data/cache/track_popularity_cache.dart';
 import 'package:musivest/features/investment/presentation/line_chart.dart';
 
 class InvestPage1 extends StatefulWidget {
@@ -43,10 +44,18 @@ class _InvestPage1State extends State<InvestPage1> {
     final list = await UserTrackInvestmentsCache.instance.getOrFetch();
     final ti = list.where((t) => t.track.id == widget.trackId).firstOrNull;
     if (ti == null) return 0;
-    return ti.trackInvestments.fold<double>(
+    final investedAmount = ti.trackInvestments.fold<double>(
       0,
       (acc, inv) => acc + inv.investmentAmount,
     );
+    final scores = await TastemakerScoresCache.instance.getOrFetch();
+    final idx = scores.trackInvestmentsList.indexWhere(
+      (t) => t.track.id == widget.trackId,
+    );
+    final percentChange = idx >= 0 && idx < scores.percentChanges.length
+        ? scores.percentChanges[idx]
+        : defaultPercentChange;
+    return investedAmount * (1 + (percentChange / 100));
   }
 
   @override
@@ -62,36 +71,34 @@ class _InvestPage1State extends State<InvestPage1> {
           ),
           child: Column(
             children: [
-              ListTile(
-                leading: ProfileAvatar(
-                  size: AvatarSize.small,
-                  imageUrl: widget.artistImageUrl,
-                ),
-                title: Text(widget.artistName.isNotEmpty ? widget.artistName : 'Artist Name'),
-                subtitle: Text(widget.trackName.isNotEmpty ? widget.trackName : 'Track Name'),
+              ArtistTrackListTile(
+                artistName: widget.artistName,
+                trackName: widget.trackName,
+                imageUrl: widget.artistImageUrl,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
                 child: Row(
                   children: [
-                    TrackArtwork(
-                      imageUrl: widget.artworkUrl,
-                      size: TrackArtworkSize.large,
-                      orientation: TrackArtworkOrientation.landscape,
+                    Expanded(
+                      child: Center(
+                        child: TrackArtwork(
+                          imageUrl: widget.artworkUrl,
+                          size: TrackArtworkSize.large,
+                          orientation: TrackArtworkOrientation.landscape,
+                        ),
+                      ),
                     ),
                     const SizedBox(width: 20),
                     Expanded(
-                      child: SizedBox(
-                        height: 120,
-                        child: FutureBuilder<List<ChartPoint>>(
-                          future: TrackPopularityCache.instance.getOrFetch(
-                            widget.trackId,
-                          ),
-                          builder: (context, snapshot) {
-                            final points = snapshot.data ?? [];
-                            return LineChart(points: points);
-                          },
-                        ),
+                      child: FutureBuilder<List<ChartPoint>>(
+                          future: MonthlyPopularityPercentChangeCache.instance
+                              .getTrackOrFetch(widget.trackId),
+                        builder: (context, snapshot) {
+                          final points = snapshot.data ?? [];
+                          return TrackMonthlyPopularityPercentageChangeLineChart(
+                            points: points);
+                        },
                       ),
                     ),
                   ],
@@ -288,6 +295,7 @@ class _OrderFormState extends State<_OrderForm> {
       );
       UserTrackInvestmentsCache.instance.invalidate();
       TastemakerScoresCache.instance.invalidate();
+      MonthlyPopularityPercentChangeCache.instance.invalidate();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

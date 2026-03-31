@@ -25,21 +25,32 @@ List<ChartPoint> _recentThreeMonthPoints(List<ChartPoint> points) {
 }
 
 /// UI-only line chart. X-axis = date, Y-axis = investment amount.
-class LineChart extends StatelessWidget {
-  const LineChart({
-    super.key,
+class _LineChart extends StatelessWidget {
+  const _LineChart({
     required this.points,
     this.height = 200,
     this.title,
-    this.dateFormatter,
   });
 
   final List<ChartPoint> points;
   final double height;
   final String? title;
-  final String Function(DateTime)? dateFormatter;
 
-  static String _defaultDateFormatter(DateTime d) => '${d.month}/${d.day}';
+  static const _monthNames = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  static String _defaultDateFormatter(DateTime d) => _monthNames[d.month - 1];
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +86,7 @@ class LineChart extends StatelessWidget {
                     textStyle: theme.textTheme.labelSmall!,
                     color: theme.colorScheme.primary,
                     gridColor: theme.colorScheme.outline.withAlpha(64),
-                    dateFormatter: dateFormatter ?? _defaultDateFormatter,
+                    dateFormatter: _defaultDateFormatter,
                   ),
                   size: Size.infinite,
                 ),
@@ -138,8 +149,11 @@ class _LineChartPainter extends CustomPainter {
     final amounts = points.map((p) => p.amount).toList();
     final minX = dates.first.millisecondsSinceEpoch.toDouble();
     final maxX = dates.last.millisecondsSinceEpoch.toDouble();
-    final minY = amounts.reduce((a, b) => a < b ? a : b);
-    final maxY = amounts.reduce((a, b) => a > b ? a : b);
+    final rawMinY = amounts.reduce((a, b) => a < b ? a : b);
+    final rawMaxY = amounts.reduce((a, b) => a > b ? a : b);
+    // Keep zero visible on the Y-axis so positive/negative change is legible.
+    final minY = rawMinY > 0 ? 0.0 : rawMinY;
+    final maxY = rawMaxY < 0 ? 0.0 : rawMaxY;
     final rangeX = (maxX - minX).clamp(1.0, double.infinity);
     final rangeY = (maxY - minY).clamp(1.0, double.infinity);
     final singleX = dates.length == 1;
@@ -169,6 +183,22 @@ class _LineChartPainter extends CustomPainter {
         Offset(_paddingLeft, y),
         Offset(_paddingLeft + chartWidth, y),
         gridPaint,
+      );
+    }
+    if (minY < 0 && maxY > 0) {
+      final zeroY = yToChart(0);
+      canvas.drawLine(
+        Offset(_paddingLeft, zeroY),
+        Offset(_paddingLeft + chartWidth, zeroY),
+        gridPaint,
+      );
+      final zeroLabel = TextPainter(
+        text: TextSpan(text: _formatAmount(0), style: textStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      zeroLabel.paint(
+        canvas,
+        Offset(0, zeroY - (zeroLabel.height / 2)),
       );
     }
 
@@ -251,5 +281,25 @@ class _LineChartPainter extends CustomPainter {
         oldDelegate.color != color ||
         oldDelegate.gridColor != gridColor ||
         oldDelegate.textStyle != textStyle;
+  }
+}
+
+class TrackMonthlyPopularityPercentageChangeLineChart extends StatelessWidget {
+  const TrackMonthlyPopularityPercentageChangeLineChart({
+    super.key,
+    required this.points,
+    this.height = 200,
+  });
+  
+  final List<ChartPoint> points;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return _LineChart(
+      points: points,
+      height: height,
+      title: 'Monthly Popularity Percentage Change',
+    );
   }
 }

@@ -4,8 +4,8 @@ import 'package:musivest/core/theme.dart';
 import 'package:musivest/features/account/presentation/profile_avatar.dart';
 import 'package:musivest/features/auth/domain/entities/app_user.dart';
 import 'package:musivest/features/account/presentation/wallet_value.dart';
+import 'package:musivest/features/investment/data/cache/monthly_popularity_percent_change_cache.dart';
 import 'package:musivest/features/investment/data/cache/tastemaker_scores_cache.dart';
-import 'package:musivest/features/investment/data/repositories/popularity_repository.dart';
 import 'package:musivest/features/investment/domain/entities/track.dart';
 import 'package:musivest/features/investment/domain/entities/track_investment.dart';
 import 'package:musivest/features/investment/presentation/invest_page1.dart';
@@ -22,61 +22,8 @@ String _formatAmount(double amount) {
   return '\$${amount.toStringAsFixed(2)}';
 }
 
-DateTime _monthStart(DateTime d) => DateTime(d.year, d.month);
-
-List<ChartPoint> _lastFourMonthsPoints(List<ChartPoint> points) {
-  if (points.isEmpty) return [];
-  final now = DateTime.now();
-  final startMonth = DateTime(now.year, now.month - 3);
-  final endExclusive = DateTime(now.year, now.month + 1);
-  return points
-      .where((p) =>
-          !_monthStart(p.date).isBefore(startMonth) &&
-          _monthStart(p.date).isBefore(endExclusive))
-      .toList()
-    ..sort((a, b) => a.date.compareTo(b.date));
-}
-
-double? _popularityAtOrBeforeMonthStart(
-  List<ChartPoint> points,
-  DateTime targetMonthStart,
-) {
-  ChartPoint? best;
-  for (final p in points) {
-    final day = DateTime(p.date.year, p.date.month, p.date.day);
-    if (!day.isAfter(targetMonthStart)) {
-      if (best == null || day.isAfter(best.date)) best = p;
-    }
-  }
-  return best?.amount;
-}
-
-List<ChartPoint> _threeMonthPercentChangePoints(List<ChartPoint> points) {
-  if (points.isEmpty) return [];
-  final windowed = _lastFourMonthsPoints(points);
-
-  final now = DateTime.now();
-  final monthStarts = <DateTime>[
-    DateTime(now.year, now.month - 2),
-    DateTime(now.year, now.month - 1),
-    DateTime(now.year, now.month),
-  ];
-
-  final result = <ChartPoint>[];
-  for (final monthStart in monthStarts) {
-    final previous = _popularityAtOrBeforeMonthStart(
-      windowed,
-      DateTime(monthStart.year, monthStart.month - 1),
-    );
-    final current = _popularityAtOrBeforeMonthStart(windowed, monthStart);
-    if (previous == null || current == null || previous == 0) {
-      result.add(ChartPoint(date: monthStart, amount: 0));
-      continue;
-    }
-    final pct = ((current - previous) / previous) * 100;
-    result.add(ChartPoint(date: monthStart, amount: pct));
-  }
-  return result;
+double _applyPercentChange(double baseAmount, double percentChange) {
+  return baseAmount * (1 + (percentChange / 100));
 }
 
 class InvestmentMainPage extends StatefulWidget {
@@ -185,70 +132,70 @@ class _InvestmentMainPageContentState extends State<_InvestmentMainPageContent>
         ),
       ),
       body: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(
-                  height: 240,
-                  width: double.infinity,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      const horizontalPadding = 16.0;
-                      const stackHeight = 240.0;
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              height: 240,
+              width: double.infinity,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const horizontalPadding = 16.0;
+                  const stackHeight = 240.0;
 
-                      final avatarSize = AvatarSize.large;
-                      final avatarDiameter = avatarSize.radius * 2; // 192
-                      const gapAfterAvatar = 12.0;
+                  final avatarSize = AvatarSize.large;
+                  final avatarDiameter = avatarSize.radius * 2; // 192
+                  const gapAfterAvatar = 12.0;
 
-                      final badgeZoneStart =
-                          horizontalPadding + avatarDiameter + gapAfterAvatar;
-                      const scoreBadgeSize = 72.0;
-                      final scoreLeft = badgeZoneStart - scoreBadgeSize;
-                      final avatarTop = (stackHeight - avatarDiameter) / 2;
-                      const scoreTop = 20.0;
+                  final badgeZoneStart =
+                      horizontalPadding + avatarDiameter + gapAfterAvatar;
+                  const scoreBadgeSize = 72.0;
+                  final scoreLeft = badgeZoneStart - scoreBadgeSize;
+                  final avatarTop = (stackHeight - avatarDiameter) / 2;
+                  const scoreTop = 20.0;
 
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned(
-                            top: avatarTop,
-                            child: ProfileAvatar(
-                              size: AvatarSize.large,
-                              imageUrl: widget.currentUser.avatarUrl,
-                            ),
-                          ),
-                          Positioned(
-                            left: scoreLeft,
-                            top: scoreTop,
-                            child: ScoreBadge(score: avgScore),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
+                  return Stack(
+                    clipBehavior: Clip.none,
                     children: [
-                      _TrackListTab(
-                        trackInvestmentsList: list,
-                        trackScores: trackScores,
-                        trackPercentChanges: trackPercentChanges,
-                        onInvestmentsChanged: widget.onInvestmentsChanged,
+                      Positioned(
+                        top: avatarTop,
+                        child: ProfileAvatar(
+                          size: AvatarSize.large,
+                          imageUrl: widget.currentUser.avatarUrl,
+                        ),
                       ),
-                      _MyAnalyticsTab(
-                        trackInvestmentsList: list,
-                        trackPercentChanges: trackPercentChanges,
+                      Positioned(
+                        left: scoreLeft,
+                        top: scoreTop,
+                        child: ScoreBadge(score: avgScore),
                       ),
                     ],
-                  ),
-                ),
-              ],
+                  );
+                },
+              ),
             ),
-          ),
-        );
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _TrackListTab(
+                    trackInvestmentsList: list,
+                    trackScores: trackScores,
+                    trackPercentChanges: trackPercentChanges,
+                    onInvestmentsChanged: widget.onInvestmentsChanged,
+                  ),
+                  _MyAnalyticsTab(
+                    trackInvestmentsList: list,
+                    trackPercentChanges: trackPercentChanges,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -270,12 +217,13 @@ class _TrackListTab extends StatelessWidget {
     TrackInvestments trackInvestments,
     int index,
   ) async {
-    final totalAmount = trackInvestments.trackInvestments.fold<double>(
+    final investedAmount = trackInvestments.trackInvestments.fold<double>(
       0,
       (sum, ti) => sum + ti.investmentAmount,
     );
     final percentChange =
         index < trackPercentChanges.length ? trackPercentChanges[index] : defaultPercentChange;
+    final totalAmount = _applyPercentChange(investedAmount, percentChange);
     final score = index < trackScores.length ? trackScores[index] : defaultTastemakerScore;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -300,8 +248,8 @@ class _TrackListTab extends StatelessWidget {
           child: Text(
             'No investments yet',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       );
@@ -339,6 +287,11 @@ class _TrackListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final investedAmount = trackInvestments.trackInvestments.fold<double>(
+      0,
+      (sum, ti) => sum + ti.investmentAmount,
+    );
+    final currentAmount = _applyPercentChange(investedAmount, percentChange);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -385,10 +338,7 @@ class _TrackListCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           InvestmentAmount(
-                            amount: trackInvestments.trackInvestments.fold<double>(
-                              0,
-                              (sum, ti) => sum + ti.investmentAmount,
-                            ),
+                            amount: currentAmount,
                             percentChange: percentChange,
                           ),
                           ScoreBadge(
@@ -456,13 +406,21 @@ class _MyAnalyticsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totalAmount = trackInvestmentsList.fold<double>(
-      0,
-      (sum, t) => sum + t.trackInvestments.fold<double>(
+    final totalAmount = trackInvestmentsList.asMap().entries.fold<double>(0, (
+      sum,
+      entry,
+    ) {
+      final index = entry.key;
+      final track = entry.value;
+      final investedAmount = track.trackInvestments.fold<double>(
         0,
         (s, ti) => s + ti.investmentAmount,
-      ),
-    );
+      );
+      final percentChange = index < trackPercentChanges.length
+          ? trackPercentChanges[index]
+          : defaultPercentChange;
+      return sum + _applyPercentChange(investedAmount, percentChange);
+    });
 
     final avgPercentChange = trackPercentChanges.isEmpty
         ? defaultPercentChange
@@ -472,9 +430,10 @@ class _MyAnalyticsTab extends StatelessWidget {
         : '${avgPercentChange >= 0 ? '+' : ''}${avgPercentChange.toStringAsFixed(2)}%';
 
     return FutureBuilder<List<ChartPoint>>(
-      future: PopularityRepository().getAveragePopularityForCurrentUser(),
+      future:
+          MonthlyPopularityPercentChangeCache.instance.getAverageForCurrentUserOrFetch(),
       builder: (context, snapshot) {
-        final points = _threeMonthPercentChangePoints(snapshot.data ?? []);
+        final points = snapshot.data ?? [];
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -486,8 +445,7 @@ class _MyAnalyticsTab extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: LineChart(
-                title: 'Monthly Popularity Percentage Change\n(investments made by user)',
+              child: TrackMonthlyPopularityPercentageChangeLineChart(
                 points: points,
               ),
             ),
@@ -563,7 +521,7 @@ class _TrackDetailsViewState extends State<_TrackDetailsView> {
         : defaultPercentChange;
     setState(() {
       _trackInvestments = ti;
-      _amount = total;
+      _amount = _applyPercentChange(total, pc);
       _score = sc;
       _percentChange = pc;
     });
@@ -648,12 +606,14 @@ class _TrackDetailsViewState extends State<_TrackDetailsView> {
             const SizedBox(height: 24),
             Expanded(
               child: FutureBuilder<List<ChartPoint>>(
-                future: PopularityRepository().getTrackPopularityPoints(_track.id),
+                future:
+                    MonthlyPopularityPercentChangeCache.instance.getTrackOrFetch(
+                  _track.id,
+                ),
                 builder: (context, snapshot) {
-                  final points = _threeMonthPercentChangePoints(snapshot.data ?? []);
+                  final points = snapshot.data ?? [];
                   return LayoutBuilder(
-                    builder: (context, constraints) => LineChart(
-                      title: 'Monthly Popularity Percentage Change',
+                    builder: (context, constraints) => TrackMonthlyPopularityPercentageChangeLineChart(
                       points: points,
                       height: constraints.maxHeight,
                     ),
