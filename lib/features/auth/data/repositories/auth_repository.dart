@@ -33,6 +33,9 @@ class AuthRepository implements IAuthRepository {
   Future<void> signOut() => _authProvider.signOut();
 
   @override
+  Future<void> signOutAnonymously() => _authProvider.signOutAnonymously();
+
+  @override
   AppUser? get currentUser => _authProvider.currentUser;
 
   @override

@@ -64,13 +64,18 @@ class SupabaseAuthProvider implements IAuthProvider {
     if (user == null) {
       throw AuthException('Verification failed: no user returned');
     }
-    await _client.from('users').upsert(
-      {
-        'id': user.id,
-        if (username != null && username.trim().isNotEmpty) 'username': username.trim(),
-      },
-      onConflict: 'id',
-    );
+    final hasEmail = (user.email ?? '').trim().isNotEmpty;
+    final isNonAnonymous = user.isAnonymous != true;
+    if (isNonAnonymous && hasEmail) {
+      await _client.from('users').upsert(
+        {
+          'id': user.id,
+          if (username != null && username.trim().isNotEmpty)
+            'username': username.trim(),
+        },
+        onConflict: 'id',
+      );
+    }
     final appUser = await _fetchAppUser(user);
     _cachedAppUser = appUser;
     _authStateController.add(appUser);
@@ -84,16 +89,49 @@ class SupabaseAuthProvider implements IAuthProvider {
     if (user == null) {
       throw AuthException('Anonymous sign-in failed: no user returned');
     }
-    await _client.from('users').upsert(
-      {'id': user.id},
-      onConflict: 'id',
-    );
     return _fetchAppUser(user);
   }
 
   @override
   Future<void> signOut() async {
     _cachedAppUser = null;
+    await _auth.signOut();
+  }
+
+  @override
+  Future<void> signOutAnonymously() async {
+    _cachedAppUser = null;
+
+    UserResponse? userResponse;
+    try {
+
+      userResponse = await _client.auth.getUser();
+    } on AuthApiException catch (e) {
+      debugPrint(e.toString());
+      if (e.code == 'user_not_found') {
+        await _auth.signOut();
+        return;
+      }
+    }
+
+    final user = userResponse!.user;
+    if (user == null) {
+      await _auth.signOut();
+      return;
+    }
+
+    if (user.isAnonymous == true) {
+      try {
+        await _client.from('task_queue').insert({
+          'task_type': 'anonymous_cleanup',
+          'user_id': user.id,
+        });
+      } catch (e) {
+        // Do not block local sign-out if queue insert fails.
+        debugPrint('task_queue enqueue failed: $e');
+      }
+    }
+
     await _auth.signOut();
   }
 

@@ -73,7 +73,7 @@ class _AnonymousAccountPrompt extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             OutlinedButton(
-              onPressed: () async => authRepository.signOut(),
+              onPressed: () async => authRepository.signOutAnonymously(),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 48),
               ),

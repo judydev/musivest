@@ -18,6 +18,8 @@ abstract interface class IAuthRepository {
 
   Future<void> signOut();
 
+  Future<void> signOutAnonymously();
+
   AppUser? get currentUser;
 
   Stream<AppUser?> get authStateChanges;
