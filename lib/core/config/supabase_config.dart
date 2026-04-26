@@ -5,25 +5,43 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:http/http.dart';
 
-/// Supabase project credentials loaded from .env.dev or .env.prod.
-/// Use [loadSupabaseConfig] once at startup (after [dotenv.load]).
+/// Supabase project credentials from `--dart-define` or `.env` / `.env.dev` / `.env.prod`.
+/// Call [loadSupabaseConfig] once at startup.
 String get supabaseUrl => _supabaseUrl;
 String get supabaseAnonKey => _supabaseAnonKey;
 
 String _supabaseUrl = '';
 String _supabaseAnonKey = '';
 
-/// Call after loading dotenv (e.g. in main). Reads SUPABASE_URL and SUPABASE_ANON_KEY.
+/// Reads [SUPABASE_URL] and [SUPABASE_ANON_KEY] from compile-time defines first
+/// (`flutter run --dart-define=SUPABASE_URL=...`), then from `.env` via [dotenv]
+/// after [dotenv.load] if defines are empty.
 Future<void> loadSupabaseConfig() async {
-  _supabaseUrl = dotenv.get('SUPABASE_URL', fallback: '').trim();
-  _supabaseAnonKey = dotenv.get('SUPABASE_ANON_KEY', fallback: '').trim();
+  _supabaseUrl =
+      const String.fromEnvironment('SUPABASE_URL', defaultValue: '').trim();
+  _supabaseAnonKey =
+      const String.fromEnvironment('SUPABASE_ANON_KEY', defaultValue: '').trim();
+
   if (_supabaseUrl.isEmpty || _supabaseAnonKey.isEmpty) {
-    throw StateError(
-      'Missing SUPABASE_URL or SUPABASE_ANON_KEY in env. '
-      'Check your .env file and run with --dart-define=ENV=.env',
+    final env = const String.fromEnvironment('ENV', defaultValue: '');
+    await dotenv.load(
+      fileName: '.env${env.isNotEmpty ? '.$env' : ''}',
     );
+    if (_supabaseUrl.isEmpty) {
+      _supabaseUrl = dotenv.get('SUPABASE_URL', fallback: '').trim();
+    }
+    if (_supabaseAnonKey.isEmpty) {
+      _supabaseAnonKey = dotenv.get('SUPABASE_ANON_KEY', fallback: '').trim();
+    }
   }
 
+  if (_supabaseUrl.isEmpty || _supabaseAnonKey.isEmpty) {
+    throw StateError(
+      'Missing SUPABASE_URL or SUPABASE_ANON_KEY. '
+      'Pass --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=... '
+      'or add them to .env and run with dotenv loaded (e.g. --dart-define=ENV=dev).',
+    );
+  }
   await Supabase.initialize(
     url: _supabaseUrl,
     anonKey: _supabaseAnonKey,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:musivest/core/app_open_count.dart';
 import 'package:musivest/features/account/presentation/account_page.dart';
 import 'package:musivest/features/onboarding/presentation/tally_questionnaire_dialog.dart';
@@ -17,9 +16,7 @@ import 'features/auth/presentation/viewmodel/auth_view_model.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final env = String.fromEnvironment('ENV', defaultValue: '');
-  await dotenv.load(fileName: '.env${env.isNotEmpty ? '.$env' : ''}');
-  loadSupabaseConfig();
+  await loadSupabaseConfig();
 
   runApp(const MainApp());
 }
